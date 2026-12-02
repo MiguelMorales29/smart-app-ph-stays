@@ -51,25 +51,27 @@ Plan: the "Phase 4 plan" tab in the Claude Doc. Decisions D45–D60.
 - [x] Edit unit accordion on iPhone: replaced by Settings-style rows in P5-0 (D66).
 - [ ] Re-check every component changed in Phase 4 / 4.5 on a real iPhone, not only in Chrome.
 - [ ] Desktop + mobile UX research pass (desktop patterns were not studied as deeply as mobile), then a combined Smart App pattern set.
-- [ ] Owner journey e2e test and the six component tests (needs Node 24.15 for jsdom 31; the repo pins 24.14): in P5-7.
+- [ ] Owner journey e2e test and the six component tests (jsdom 29.1.1 on Node 24.14, D99): in P5-7.
 - [ ] Property switcher, saved replies and uploading your own profile photo: moved to Phase 8 (D70).
 - [ ] (Phase 7) Guest rewards and promotions (`docs/rewards-and-promotions.md`): push campaigns (O11), referral (O12), discount engine and promo codes (O13); confirm the five O14 settings before the Phase 7 screens.
 - [ ] (Phase 7) Guest payment-proof uploads: optional crop, never forced, keep text readable.
 
 ## Phase 5. Public pages and the page editor (screens)
 
-Plan: `docs/prompts/P5-guide.md`. Decisions D65–D70. Claude reviews each PR (code and Vercel preview) before merge.
+Plan: `docs/prompts/P5-guide.md` and `docs/research/phase-5-completion-plan.md`. Decisions D65–D70, D96–D100. From P5-3 Claude builds, checks and merges (D96).
 
 - [x] P5-0 Dock with +, Edit unit as Settings-style rows, badges, Preview switch, spacing (closes the accordion jump)
 - [x] P5-0b Units page, unit cards and dock polish (round 2)
 - [x] P5-1 Data contract for the public pages and the page editor
 - [x] P5-2 Property page
 - [x] P5-2b Property page structure, round 2 (section tabs, desktop booking card, rooms, iPhone install guide)
-- [ ] P5-3 Unit page
-- [ ] P5-4 Install, splash, share previews, offline, privacy
-- [ ] P5-5 Page editor engine
-- [ ] P5-6 Page editor parts
-- [ ] P5-7 Tests (Node 24.15, component and journey tests) and close-out
+- [x] Prompt refresh: P5-guide and P5-3 to P5-7 as Claude build specs, reuse map, mock data plan (D96–D100)
+- [ ] P5-3 Unit page and dates first
+- [ ] P5-4 Install, splash, share previews, offline, share kit, privacy
+- [ ] P5-5 Your Smart App engine
+- [ ] P5-6a Your Smart App look parts
+- [ ] P5-6b Your Smart App content parts
+- [ ] P5-7 Tests (jsdom 29, component and journey tests) and wrap-up
 - [ ] Gate: Lex installs a property on his iPhone, and edits and publishes the page from the phone
 
 ### Component library expansion (D78, D83)
