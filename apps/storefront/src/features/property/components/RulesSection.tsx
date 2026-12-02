@@ -1,7 +1,8 @@
 import type { PropertyView } from '@smartapp/core';
-import { CalendarX2Icon, ClockIcon, IdCardIcon, ListChecksIcon } from 'lucide-react';
+import { InfoList } from '@smartapp/ui/compositions/info-list';
+import { ListChecksIcon } from 'lucide-react';
 
-import { formatWallTime12h, guestCancellationCopy } from '../property-rules';
+import { stayPolicyRows } from '../policy-rows';
 
 export interface RulesSectionProps {
   readonly property: PropertyView['property'];
@@ -13,8 +14,6 @@ export interface RulesSectionProps {
  * and guest ID requirement when enabled.
  */
 export function RulesSection({ property, houseRules }: RulesSectionProps) {
-  const cancellation = guestCancellationCopy(property);
-
   return (
     <section
       id="rules"
@@ -27,48 +26,7 @@ export function RulesSection({ property, houseRules }: RulesSectionProps) {
       </h2>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="space-y-4 rounded-2xl border border-border bg-card p-5 text-card-foreground">
-          <div className="flex items-start gap-3">
-            <ClockIcon
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-[var(--card-link,var(--property-10-text))]"
-            />
-            <div className="space-y-1 text-sm">
-              <p className="font-semibold">Check-in and check-out</p>
-              <p className="text-muted-foreground tabular">
-                Check-in from {formatWallTime12h(property.checkin_time)} · Check-out by{' '}
-                {formatWallTime12h(property.checkout_time)}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3 border-t border-border pt-4">
-            <CalendarX2Icon
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-[var(--card-link,var(--property-10-text))]"
-            />
-            <div className="space-y-1 text-sm">
-              <p className="font-semibold">Cancellation · {cancellation.label}</p>
-              <p className="text-muted-foreground">{cancellation.summary}</p>
-            </div>
-          </div>
-
-          {property.guest_ids_required ? (
-            <div className="flex items-start gap-3 border-t border-border pt-4">
-              <IdCardIcon
-                aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0 text-[var(--card-link,var(--property-10-text))]"
-              />
-              <div className="space-y-1 text-sm">
-                <p className="font-semibold">IDs are asked before arrival</p>
-                <p className="text-muted-foreground">
-                  Send your guest list and valid IDs at least {property.guest_list_due_hours} hours
-                  before check-in.
-                </p>
-              </div>
-            </div>
-          ) : null}
-        </div>
+        <InfoList wrap rows={stayPolicyRows(property)} className="self-start rounded-2xl" />
 
         <div className="space-y-3 rounded-2xl border border-border bg-card p-5 text-card-foreground">
           <div className="flex items-center gap-2">

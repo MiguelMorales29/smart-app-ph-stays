@@ -1,5 +1,6 @@
 import {
   appError,
+  type AppError,
   manilaToday,
   propertySlugSchema,
   systemClock,
@@ -50,20 +51,18 @@ function buildSearchString(searchParams?: RawSearchParams): string {
   return encoded.length > 0 ? `?${encoded}` : '';
 }
 
-/**
- * Resolves a published property for server rendering via `@smartapp/data` (`getProperty`),
- * returning structured `ok | not_found | offline | error` states so pages can render all 7 states.
- */
-export async function resolveServerPropertyResult(
-  slug: string,
+interface ServerSource {
+  readonly source: DataSource;
+  readonly today: CalendarDate;
+  /** Memory packs only: the `error` pack keeps not_found as an error state. */
+  readonly errorPack: boolean;
+}
+
+/** The data source for this request: the memory demo (switch cookie and `?pack=`) or the API. */
+export async function resolveServerSource(
   switchCookieValue?: string | null,
   searchParams?: RawSearchParams,
-): Promise<ServerPropertyResult> {
-  // A link that cannot be a property slug (capitals, dots, "favicon.ico") is simply not found.
-  if (!propertySlugSchema.safeParse(slug).success) {
-    return { kind: 'not_found' };
-  }
-
+): Promise<ServerSource> {
   if (
     process.env.NEXT_PUBLIC_DATA_SOURCE === 'memory' &&
     process.env.NEXT_PUBLIC_APP_ENV !== 'production'
@@ -116,49 +115,65 @@ export async function resolveServerPropertyResult(
     }
 
     const { source } = await entry;
-    const res = await source.getProperty({ slug }, { role: 'guest' });
-    if (res.ok) {
-      return {
-        kind: 'ok',
-        propertyView: res.data,
-        today,
-      };
-    }
-    if (switches.isOfflineError(res.error)) {
-      return { kind: 'offline', message: res.error.message };
-    }
-    if (res.error.code === 'not_found' && state.pack !== 'error') {
-      return { kind: 'not_found' };
-    }
-    return {
-      kind: 'error',
-      code: res.error.code,
-      message: res.error.message,
-    };
+    return { source, today, errorPack: state.pack === 'error' };
   }
 
   const source = await getHttpDataSource({
     apiBaseUrl: env.API_BASE_URL ?? '',
   });
-  const res = await source.getProperty({ slug }, { role: 'guest' });
-  if (res.ok) {
-    return {
-      kind: 'ok',
-      propertyView: res.data,
-      today: manilaToday(systemClock),
-    };
+  return { source, today: manilaToday(systemClock), errorPack: false };
+}
+
+/** Maps a failed read to the page states (offline, not found, error). */
+export function failedResult(
+  error: AppError,
+  errorPack: boolean,
+): Exclude<ServerPropertyResult, { readonly kind: 'ok' }> {
+  const details: unknown = error.details;
+  if (
+    typeof details === 'object' &&
+    details !== null &&
+    'offline' in details &&
+    details.offline === true
+  ) {
+    return { kind: 'offline', message: error.message };
   }
-  if (res.error.details?.offline === true) {
-    return { kind: 'offline', message: res.error.message };
-  }
-  if (res.error.code === 'not_found') {
+  if (error.code === 'not_found' && !errorPack) {
     return { kind: 'not_found' };
   }
-  return {
-    kind: 'error',
-    code: res.error.code,
-    message: res.error.message,
-  };
+  return { kind: 'error', code: error.code, message: error.message };
+}
+
+/**
+ * Resolves a published property for server rendering via `@smartapp/data` (`getProperty`),
+ * returning structured `ok | not_found | offline | error` states so pages can render all 7 states.
+ */
+export async function resolveServerPropertyResult(
+  slug: string,
+  switchCookieValue?: string | null,
+  searchParams?: RawSearchParams,
+): Promise<ServerPropertyResult> {
+  if (!propertySlugSchema.safeParse(slug).success) {
+    return { kind: 'not_found' };
+  }
+  const { source, today, errorPack } = await resolveServerSource(switchCookieValue, searchParams);
+  const res = await source.getProperty({ slug }, { role: 'guest' });
+  if (res.ok) {
+    return { kind: 'ok', propertyView: res.data, today };
+  }
+  return failedResult(res.error, errorPack);
+}
+
+/** The data source for this request, reading the dev switch cookie in the memory demo. */
+export async function getServerSource(searchParams?: RawSearchParams): Promise<ServerSource> {
+  if (
+    process.env.NEXT_PUBLIC_DATA_SOURCE === 'memory' &&
+    process.env.NEXT_PUBLIC_APP_ENV !== 'production'
+  ) {
+    const cookieStore = await cookies();
+    return resolveServerSource(cookieStore.get(SWITCH_COOKIE_NAME)?.value ?? null, searchParams);
+  }
+  return resolveServerSource(null, searchParams);
 }
 
 /**

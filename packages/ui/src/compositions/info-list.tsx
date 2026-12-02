@@ -16,8 +16,8 @@ export interface InfoRow {
   readonly label: string;
   /** Optional badge beside the label (e.g. a Today pill). */
   readonly badge?: ReactNode | undefined;
-  /** Optional secondary line under the label (address, handle, note). */
-  readonly description?: string | null | undefined;
+  /** Optional secondary line under the label (address, handle, note), or richer content (a list). */
+  readonly description?: ReactNode;
   /** Right-aligned value (hours, price, status). */
   readonly value?: ReactNode | undefined;
   /** Optional tappable link (phone, Messenger, map). */
@@ -27,12 +27,18 @@ export interface InfoRow {
   readonly highlight?: boolean | undefined;
 }
 
-/** Label and value rows in one bordered card group (hours, contact, booking summaries). */
+/**
+ * Label and value rows in one bordered card group (hours, contact, booking summaries).
+ * `wrap` keeps long descriptions whole (guest pages); in a narrow card the value moves under the
+ * label instead of squeezing it (K3).
+ */
 export function InfoList({
   rows,
+  wrap = false,
   className,
 }: {
   readonly rows: readonly InfoRow[];
+  readonly wrap?: boolean | undefined;
   readonly className?: string | undefined;
 }) {
   if (rows.length === 0) return null;
@@ -41,7 +47,7 @@ export function InfoList({
     <ItemGroup
       data-slot="info-list"
       className={cn(
-        'gap-0 overflow-hidden rounded-xl border border-border bg-card has-data-[size=sm]:gap-0',
+        '@container/info-list gap-0 overflow-hidden rounded-xl border border-border bg-card text-card-foreground has-data-[size=sm]:gap-0',
         className,
       )}
     >
@@ -54,7 +60,10 @@ export function InfoList({
           <Item
             size="sm"
             data-highlight={row.highlight ? '' : undefined}
-            className="min-h-11 rounded-none data-highlight:bg-primary-tint data-highlight:font-semibold data-highlight:text-foreground"
+            className={cn(
+              'min-h-11 rounded-none data-highlight:bg-primary-tint data-highlight:font-semibold data-highlight:text-foreground',
+              wrap && 'items-start py-3',
+            )}
             render={
               row.href ? (
                 <a
@@ -65,18 +74,26 @@ export function InfoList({
               ) : undefined
             }
           >
-            {row.icon ? <ItemMedia variant="icon">{row.icon}</ItemMedia> : null}
+            {row.icon ? (
+              <ItemMedia variant="icon" className={wrap ? 'mt-0.5' : undefined}>
+                {row.icon}
+              </ItemMedia>
+            ) : null}
             <ItemContent className="min-w-0">
-              <ItemTitle>
+              <ItemTitle className="line-clamp-none flex-wrap">
                 {row.label}
                 {row.badge}
               </ItemTitle>
               {row.description ? (
-                <ItemDescription className="truncate">{row.description}</ItemDescription>
+                <ItemDescription className={wrap ? 'line-clamp-none' : 'truncate'}>
+                  {row.description}
+                </ItemDescription>
               ) : null}
             </ItemContent>
             {row.value ? (
-              <ItemActions className="text-right text-sm tabular">{row.value}</ItemActions>
+              <ItemActions className="text-right text-sm tabular @max-[16rem]/info-list:basis-full @max-[16rem]/info-list:ps-9 @max-[16rem]/info-list:text-left">
+                {row.value}
+              </ItemActions>
             ) : null}
           </Item>
         </div>

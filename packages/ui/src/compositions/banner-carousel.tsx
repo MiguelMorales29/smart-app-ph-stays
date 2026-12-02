@@ -89,7 +89,7 @@ export function BannerFrame({
   const hasCopy = Boolean(title || description || action);
 
   return (
-    <div className="relative aspect-video overflow-hidden rounded-2xl bg-property-10-soft md:aspect-21/9">
+    <div className="relative aspect-video overflow-hidden rounded-2xl bg-property-10-soft md:aspect-21/9 lg:aspect-auto lg:h-90">
       {renderImage({
         src: slide.src,
         alt: slide.alt,

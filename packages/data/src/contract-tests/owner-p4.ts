@@ -1,6 +1,7 @@
 import {
   DEMO_IDS,
   MAX_UPLOAD_SIZE_BYTES,
+  calendarDate,
   centavos,
   readErrorDetails,
   words,
@@ -1316,6 +1317,64 @@ export function runOwnerP4ContractTests(makeSource: MakeContractSource): void {
         await source.getOwnerProperty({ accountId, propertyId: null }, ULAP_OWNER_SESSION),
       );
       expect(afterRemove?.amenity_ids).not.toContain(own.id);
+    });
+
+    it('24f. checkPropertyDates matches quoteStay unit by unit; required fees on public units (P5-3, D74, D97)', async () => {
+      const { source } = await makeSource();
+      const dates = {
+        checkIn: calendarDate('2026-12-15'),
+        checkOut: calendarDate('2026-12-17'),
+        adults: 2,
+        children: 0,
+      };
+      const check = assertOk(
+        await source.checkPropertyDates({ slug: 'ulap-suites', ...dates }, GUEST_SESSION),
+      );
+      expect(check.nights).toBe(2);
+      expect(check.results.length).toBeGreaterThan(0);
+      for (const result of check.results) {
+        const quote = await source.quoteStay({ unitId: result.unit_id, ...dates }, GUEST_SESSION);
+        if (result.status === 'available') {
+          expect(quote.ok).toBe(true);
+          if (quote.ok) expect(result.total_centavos).toBe(quote.data.total_centavos);
+        } else if (result.status === 'taken') {
+          expect(quote.ok ? null : quote.error.code).toBe('dates_taken');
+        } else {
+          expect(quote.ok).toBe(false);
+        }
+      }
+
+      const dorm = assertOk(
+        await source.checkPropertyDates({ slug: 'tita-lorna-dorm', ...dates }, GUEST_SESSION),
+      );
+      expect(dorm.results.every((r) => r.status === 'monthly')).toBe(true);
+
+      expect(
+        assertErr(
+          await source.checkPropertyDates(
+            { slug: 'ulap-suites', ...dates, checkOut: dates.checkIn },
+            GUEST_SESSION,
+          ),
+        ).code,
+      ).toBe('not_allowed');
+      expect(
+        assertErr(
+          await source.checkPropertyDates({ slug: 'no-such-place', ...dates }, GUEST_SESSION),
+        ).code,
+      ).toBe('not_found');
+
+      const taal = assertOk(
+        await source.getPublicUnit(
+          { slug: 'ulap-suites', unitSlug: 'taal-view-1br' },
+          GUEST_SESSION,
+        ),
+      );
+      expect(taal.unit.required_fees.map((f) => [f.code, f.amount_centavos])).toEqual([
+        ['cleaning', 50_000],
+      ]);
+      const batis = assertOk(await source.getProperty({ slug: 'bahay-batis' }, GUEST_SESSION));
+      // The extra-guest fee is not a required fee: only guests above the base count pay it.
+      expect(batis.units[0]?.required_fees.map((f) => f.code)).toEqual(['cleaning']);
     });
 
     it('24e. setSpecialDays drops past days, refuses closed days with times, and shows on the guest page (R-2b)', async () => {

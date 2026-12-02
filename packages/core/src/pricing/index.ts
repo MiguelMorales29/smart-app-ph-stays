@@ -24,3 +24,5 @@ export type {
 } from './quoteStay.js';
 export { CANCELLATION_PRESET_COPY, cancellationRefund } from './cancellation.js';
 export type { CancellationOutcome } from './cancellation.js';
+export { RENT_CONTROL_MAX_RENT_CENTAVOS, moveInCost, rentControlApplies } from './move-in.js';
+export type { MoveInCost, MoveInLine, MoveInTerms } from './move-in.js';

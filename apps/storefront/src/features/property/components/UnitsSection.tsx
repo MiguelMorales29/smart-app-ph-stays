@@ -1,6 +1,12 @@
 'use client';
 
-import type { PropertyContact, UnitCardSeconds, WeeklyHours } from '@smartapp/core';
+import type {
+  CalendarDate,
+  PropertyContact,
+  PropertyDatesCheckView,
+  UnitCardSeconds,
+  WeeklyHours,
+} from '@smartapp/core';
 import { Badge } from '@smartapp/ui/components/badge';
 import { Button } from '@smartapp/ui/components/button';
 import { EmptyState } from '@smartapp/ui/compositions/empty-state';
@@ -8,8 +14,10 @@ import { SegmentedControl } from '@smartapp/ui/compositions/segmented-control';
 import { useReducedMotion } from '@smartapp/ui/hooks/use-reduced-motion';
 import { cn } from '@smartapp/ui/lib/utils';
 import {
+  CalendarIcon,
   ChevronDownIcon,
   HomeIcon,
+  XIcon,
   MessageSquareIcon,
   PauseIcon,
   PlayIcon,
@@ -17,11 +25,19 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+
+import { DatesSheet } from '../../stay/DatesSheet';
+import { guestsText, withStay } from '../../stay/stay-search';
+import { useStaySearch } from '../../stay/use-stay-search';
 import {
+  cardDateStatus,
   groupDisplayCardsByMode,
   pickNextAutoplayCardId,
   type UnitDisplayCard,
 } from '../property-rules';
+import { formatManilaStayRangeShort } from '../stay-words';
 import { LazyPropertyContactSheet, LazyUnitQuickLookSheet } from './LazySheets';
 import { UnitPhotoCarousel } from './UnitPhotoCarousel';
 
@@ -35,6 +51,9 @@ export interface UnitsSectionProps {
   readonly cards: readonly UnitDisplayCard[];
   readonly unitCardAutoplay?: boolean | undefined;
   readonly unitCardSeconds?: UnitCardSeconds | undefined;
+  /** Dates first (D97): results for the dates in the address, or null without dates. */
+  readonly datesCheck?: PropertyDatesCheckView | null | undefined;
+  readonly today: CalendarDate;
 }
 
 /**
@@ -55,7 +74,12 @@ export function UnitsSection({
   cards,
   unitCardAutoplay = false,
   unitCardSeconds = 7,
+  datesCheck = null,
+  today,
 }: UnitsSectionProps) {
+  const { search, setSearch, pending } = useStaySearch();
+  const params = useSearchParams();
+  const datesOpen = params.get('dates') === 'open';
   const [activeTab, setActiveTab] = useState<'stays' | 'rentals'>('stays');
   const [showAllOnPhone, setShowAllOnPhone] = useState(false);
 
@@ -75,11 +99,23 @@ export function UnitsSection({
   const lastAdvancedIdRef = useRef<string | null>(null);
 
   const grouped = useMemo(() => groupDisplayCardsByMode(cards), [cards]);
-  const activeCards = grouped.grouped
+  let activeCards = grouped.grouped
     ? activeTab === 'stays'
       ? grouped.stays
       : grouped.rentals
     : grouped.cards;
+
+  const statusById = useMemo(
+    () => new Map(cards.map((card) => [card.id, cardDateStatus(card, datesCheck)])),
+    [cards, datesCheck],
+  );
+  if (datesCheck) {
+    const rank = (card: UnitDisplayCard) => {
+      const status = statusById.get(card.id);
+      return status?.kind === 'available' ? 0 : status ? 2 : 1;
+    };
+    activeCards = [...activeCards].sort((a, b) => rank(a) - rank(b));
+  }
 
   const hasMultiPhotoCard = useMemo(
     () => activeCards.some((card) => card.photoCount > 1),
@@ -241,6 +277,31 @@ export function UnitsSection({
         ) : null}
       </div>
 
+      {search.checkIn && search.checkOut ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`?${new URLSearchParams({ ...Object.fromEntries(params.entries()), dates: 'open' }).toString()}`}
+            scroll={false}
+            className="press inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-medium text-card-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring"
+          >
+            <CalendarIcon aria-hidden="true" className="size-4" />
+            <span className="tabular">
+              {formatManilaStayRangeShort(search.checkIn, search.checkOut)} · {guestsText(search)}
+            </span>
+            <span className="text-muted-foreground">Change</span>
+          </Link>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => setSearch(null, '#units')}
+            className="min-h-11 gap-1.5 rounded-full px-3 text-sm"
+          >
+            <XIcon aria-hidden="true" className="size-4" />
+            Clear dates
+          </Button>
+        </div>
+      ) : null}
+
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
         {activeCards.map((card, index) => (
           <article
@@ -249,6 +310,8 @@ export function UnitsSection({
             className={cn(
               'flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm transition-colors duration-fast hover-hover:hover:border-primary/40',
               hasPhoneOverflow && index >= PHONE_INITIAL_VISIBLE_COUNT && 'hidden md:flex',
+              statusById.get(card.id)?.kind === 'unavailable' && 'opacity-75',
+              pending && 'animate-pulse',
             )}
           >
             <UnitPhotoCarousel
@@ -263,10 +326,8 @@ export function UnitsSection({
               onOpenQuickLook={() => openQuickLook(card)}
             />
 
-            <button
-              type="button"
-              onClick={() => openQuickLook(card)}
-              aria-haspopup="dialog"
+            <Link
+              href={withStay(`/${slug}/units/${card.targetUnitSlug}`, search)}
               className="press flex flex-1 flex-col justify-between gap-3 p-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset"
             >
               <div className="space-y-1.5">
@@ -288,12 +349,8 @@ export function UnitsSection({
                 ) : null}
               </div>
 
-              {card.priceText ? (
-                <p className="font-heading text-base font-semibold text-[var(--card-link,var(--property-10-text))] tabular">
-                  {card.priceText}
-                </p>
-              ) : null}
-            </button>
+              <CardPrice card={card} status={statusById.get(card.id) ?? null} />
+            </Link>
           </article>
         ))}
       </div>
@@ -314,6 +371,17 @@ export function UnitsSection({
         </div>
       ) : null}
 
+      <DatesSheet
+        open={datesOpen}
+        onOpenChange={(open) => {
+          if (!open) setSearch(search.checkIn && search.checkOut ? search : null, '');
+        }}
+        value={search}
+        today={today}
+        onApply={(next) => setSearch(next, '#units')}
+        onClear={() => setSearch(null, '')}
+      />
+
       {quickLookCard ? (
         <LazyUnitQuickLookSheet
           key={quickLookCard.id}
@@ -324,5 +392,38 @@ export function UnitsSection({
         />
       ) : null}
     </section>
+  );
+}
+
+function CardPrice({
+  card,
+  status,
+}: {
+  readonly card: UnitDisplayCard;
+  readonly status: ReturnType<typeof cardDateStatus>;
+}) {
+  if (status?.kind === 'available') {
+    return (
+      <p className="flex flex-wrap items-baseline gap-x-1.5">
+        <span className="font-heading text-lg font-semibold text-[var(--card-link,var(--property-10-text))] tabular">
+          {status.totalText}
+        </span>
+        <span className="text-sm text-muted-foreground">{status.nightsText} · fees included</span>
+      </p>
+    );
+  }
+  if (status?.kind === 'unavailable') {
+    return <p className="text-sm font-medium text-muted-foreground">{status.reason}</p>;
+  }
+  if (!card.priceText) return null;
+  return (
+    <div className="space-y-0.5">
+      <p className="font-heading text-base font-semibold text-[var(--card-link,var(--property-10-text))] tabular">
+        {card.priceText}
+      </p>
+      {card.feeNote ? (
+        <p className="text-xs text-muted-foreground tabular">{card.feeNote}</p>
+      ) : null}
+    </div>
   );
 }

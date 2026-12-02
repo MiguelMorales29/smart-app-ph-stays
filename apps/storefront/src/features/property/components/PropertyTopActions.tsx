@@ -7,13 +7,10 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 import { useInstallPlatform } from '@/features/install/install-store';
+import { useDatesOpenHref } from '@/features/stay/use-stay-search';
 
 import type { UnitChooserOption } from '../property-rules';
-import {
-  LazyInstallGuideSheet,
-  LazyPropertyContactSheet,
-  LazyUnitChooserSheet,
-} from './LazySheets';
+import { LazyInstallGuideSheet, LazyPropertyContactSheet } from './LazySheets';
 
 export interface PropertyTopActionsProps {
   readonly slug: string;
@@ -42,8 +39,7 @@ export function PropertyTopActions({
   const installPlatform = useInstallPlatform();
   const [installOpen, setInstallOpen] = useState(false);
   const [installMounted, setInstallMounted] = useState(false);
-  const [chooserOpen, setChooserOpen] = useState(false);
-  const [chooserMounted, setChooserMounted] = useState(false);
+  const datesHref = useDatesOpenHref(slug);
   const [contactOpen, setContactOpen] = useState(false);
   const [contactMounted, setContactMounted] = useState(false);
 
@@ -107,12 +103,9 @@ export function PropertyTopActions({
           </Button>
         ) : hasMultipleCards ? (
           <Button
-            type="button"
             size="sm"
-            onClick={() => {
-              setChooserMounted(true);
-              setChooserOpen(true);
-            }}
+            nativeButton={false}
+            render={<Link href={datesHref} scroll={false} />}
             className="hidden min-h-11 gap-1.5 rounded-full px-4 font-semibold lg:inline-flex"
           >
             <CalendarIcon aria-hidden="true" className="size-4" />
@@ -138,16 +131,6 @@ export function PropertyTopActions({
           propertyName={propertyName}
           contact={contact}
           replyHours={replyHours}
-        />
-      ) : null}
-
-      {hasMultipleCards && chooserMounted ? (
-        <LazyUnitChooserSheet
-          open={chooserOpen}
-          onOpenChange={setChooserOpen}
-          slug={slug}
-          propertyName={propertyName}
-          cards={unitOptions}
         />
       ) : null}
     </>

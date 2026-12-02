@@ -32,6 +32,9 @@ export interface PropertyContactSheetProps {
   readonly propertyName: string;
   readonly contact: PropertyContact;
   readonly replyHours: WeeklyHours | null;
+  /** Prefilled for Messenger, SMS and WhatsApp, e.g. "Hi! Is Studio Fog free on 12–14 Dec?" */
+  readonly message?: string | undefined;
+  readonly title?: string | undefined;
 }
 
 /**
@@ -44,16 +47,22 @@ export function PropertyContactSheet({
   propertyName,
   contact,
   replyHours,
+  message,
+  title,
 }: PropertyContactSheetProps) {
-  const links = resolveContactLinks(contact, { includeSms: true });
+  const links = resolveContactLinks(contact, { includeSms: true, message });
   const replySummary = formatWeeklyHoursSummary(replyHours, 'reply');
 
   return (
     <AppSheet
       open={open}
       onOpenChange={onOpenChange}
-      title={`Message ${propertyName}`}
-      description="Choose how you want to reach the host."
+      title={title ?? `Message ${propertyName}`}
+      description={
+        message
+          ? 'Messenger and text open with your question already typed.'
+          : 'Choose how you want to reach the host.'
+      }
       height="half"
       size="sm"
       footer={

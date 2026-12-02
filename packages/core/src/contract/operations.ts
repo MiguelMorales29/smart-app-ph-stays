@@ -94,6 +94,7 @@ import {
   setupChecklistViewSchema,
   slugCheckViewSchema,
   stayQuoteViewSchema,
+  propertyDatesCheckViewSchema,
   threadViewSchema,
   unitCalendarViewSchema,
 } from '../schemas/views/index.js';
@@ -245,6 +246,21 @@ export const operations = {
     errors: ['not_found', 'dates_taken', 'not_allowed'],
     idempotent: false,
     featureIds: ['PA-02', 'BK-01', 'BK-11'],
+  },
+  checkPropertyDates: {
+    name: 'checkPropertyDates',
+    access: ['public'],
+    input: z.object({
+      slug: propertySlugSchema,
+      checkIn: calendarDateSchema,
+      checkOut: calendarDateSchema,
+      adults: bookingsRow.shape.adults,
+      children: bookingsRow.shape.children,
+    }),
+    output: propertyDatesCheckViewSchema,
+    errors: ['not_found', 'not_allowed'],
+    idempotent: false,
+    featureIds: ['PA-01', 'PA-02'],
   },
   createBookingHold: {
     name: 'createBookingHold',

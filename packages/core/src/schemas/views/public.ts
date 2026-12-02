@@ -29,7 +29,9 @@ import {
   specialDaysRow,
   unitsRow,
   weekdayRatesRow,
+  unitFeesRow,
 } from '../tables/index.js';
+import { quoteRefusalReasonSchema } from '../../pricing/quoteStay.js';
 
 export const publicPropertySummarySchema = z.object(propertiesRow.shape).pick({
   id: true,
@@ -162,6 +164,18 @@ export const publicRoomViewSchema = roomsRow.pick({
 });
 export type PublicRoomView = z.infer<typeof publicRoomViewSchema>;
 
+/**
+ * A fee every booking of the unit pays (cleaning, a per-night fee), shown before dates are picked so a
+ * required fee never appears for the first time on the booking form (D74). Extra-guest fees are left out.
+ */
+export const publicRequiredFeeViewSchema = z.object(unitFeesRow.shape).pick({
+  code: true,
+  label: true,
+  amount_centavos: true,
+  basis: true,
+});
+export type PublicRequiredFeeView = z.infer<typeof publicRequiredFeeViewSchema>;
+
 export const publicUnitCardViewSchema = unitsRow
   .pick({
     id: true,
@@ -186,6 +200,7 @@ export const publicUnitCardViewSchema = unitsRow
     amenity_ids: z.array(amenitiesRow.shape.id),
     /** The shared room of a bed space (R-1b); null for whole places and private rooms. */
     room: publicRoomViewSchema.nullable(),
+    required_fees: z.array(publicRequiredFeeViewSchema),
   });
 export type PublicUnitCardView = z.infer<typeof publicUnitCardViewSchema>;
 
@@ -299,6 +314,25 @@ export const unitCalendarViewSchema = z.object({
 export type UnitCalendarView = z.infer<typeof unitCalendarViewSchema>;
 
 export const stayQuoteViewSchema = stayQuoteSchema;
+
+/** Why a unit can't take the chosen dates (D97); `monthly` units don't take nightly dates. */
+export const DATES_CHECK_STATUSES = ['available', 'taken', 'monthly', 'not_bookable'] as const;
+
+/** Dates first (D97): one result per listed unit for the guest's dates and guests. */
+export const propertyDatesCheckViewSchema = z.object({
+  check_in: calendarDateSchema,
+  check_out: calendarDateSchema,
+  nights: z.int().min(1),
+  results: z.array(
+    z.object({
+      unit_id: unitsRow.shape.id,
+      status: z.union([z.enum(DATES_CHECK_STATUSES), quoteRefusalReasonSchema]),
+      total_centavos: centavosSchema.nullable(),
+      required_centavos: centavosSchema.nullable(),
+    }),
+  ),
+});
+export type PropertyDatesCheckView = z.infer<typeof propertyDatesCheckViewSchema>;
 export type StayQuoteView = z.infer<typeof stayQuoteViewSchema>;
 
 export const threadPaymentCardViewSchema = z

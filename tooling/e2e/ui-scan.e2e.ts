@@ -425,7 +425,7 @@ test.describe('UI scan · interactive sheets and dialogs (FIX-1 A)', () => {
       }
     });
 
-    test(`Property contact sheet and Unit quick look at ${size.name}`, async ({ browser }) => {
+    test(`Property contact sheet and dates sheet at ${size.name}`, async ({ browser }) => {
       const context = await browser.newContext({
         viewport: { width: size.width, height: size.height },
         hasTouch: isPhone,
@@ -443,13 +443,11 @@ test.describe('UI scan · interactive sheets and dialogs (FIX-1 A)', () => {
         await page.keyboard.press('Escape');
         await page.waitForTimeout(200);
 
-        const quickLookTrigger = page
-          .locator('[data-slot="unit-card"] button[aria-haspopup="dialog"]')
-          .first();
-        await quickLookTrigger.click();
+        // D97: "Check dates" opens the dates-first sheet (calendar and guests).
+        await page.getByText('Check dates').filter({ visible: true }).first().click();
         await expect(page.getByRole('dialog').first()).toBeVisible();
         await page.waitForTimeout(250);
-        await assertNoSheetOverflow(page, `Unit quick look sheet at ${size.name}`);
+        await assertNoSheetOverflow(page, `Dates sheet at ${size.name}`);
       } finally {
         await context.close();
       }

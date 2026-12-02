@@ -31,6 +31,7 @@ import {
   type PropertyView,
   type PublicPagePhoto,
   type PublicRoomView,
+  type PublicRequiredFeeView,
   type PublicSpecialDayView,
   type PublicUnitCardView,
   type PublicUnitView,
@@ -304,6 +305,21 @@ export function withPropertyAmenities(
     .filter((link) => link.property_id === propertyId)
     .map((link) => link.amenity_id);
   return [...new Set([...unitAmenityIds, ...propertyIds])];
+}
+
+/** Fees every booking of the unit pays (D74): active, per stay or per night; extra-guest fees left out. */
+export function requiredFeesFor(world: DemoWorld, unitId: string): PublicRequiredFeeView[] {
+  return world.unit_fees
+    .filter(
+      (fee) => fee.unit_id === unitId && fee.is_active && fee.basis !== 'per_extra_guest_per_night',
+    )
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((fee) => ({
+      code: fee.code,
+      label: fee.label,
+      amount_centavos: fee.amount_centavos,
+      basis: fee.basis,
+    }));
 }
 
 /** The public part of a bed space's room (R-1b). */
@@ -845,6 +861,7 @@ export function buildPropertyView(
       price_from: priceFrom,
       photos: unitPhotos,
       amenity_ids: amenityIds,
+      required_fees: requiredFeesFor(world, unit.id),
     };
   });
 
@@ -1163,6 +1180,7 @@ export function buildPublicUnitView(
     price_from: priceFrom,
     photos: unitPhotos,
     amenity_ids: unitAmenityIds,
+    required_fees: requiredFeesFor(world, unit.id),
   };
 
   return {

@@ -119,6 +119,11 @@ export function createValidatedDataSource(
       handlers.getUnitCalendar,
     ),
     quoteStay: wrapOp(operations.quoteStay.input, operations.quoteStay.output, handlers.quoteStay),
+    checkPropertyDates: wrapOp(
+      operations.checkPropertyDates.input,
+      operations.checkPropertyDates.output,
+      handlers.checkPropertyDates,
+    ),
     createBookingHold: wrapOp(
       operations.createBookingHold.input,
       operations.createBookingHold.output,

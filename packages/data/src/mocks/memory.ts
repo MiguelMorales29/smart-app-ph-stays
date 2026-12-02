@@ -256,6 +256,63 @@ export function createMemorySource(options: MemorySourceOptions): DataSource {
       return ok(quote.data);
     },
 
+    async checkPropertyDates(input, session) {
+      const guard = await beforeCall('checkPropertyDates', session);
+      if (!guard.ok) return guard;
+      if (input.checkOut <= input.checkIn) {
+        return err(
+          appError('not_allowed', 'Check-out must be after check-in.', { reason: 'invalid_input' }),
+        );
+      }
+      const property = world.properties.find(
+        (p) =>
+          (p.slug === input.slug || p.old_slugs.includes(input.slug)) && p.status === 'published',
+      );
+      if (!property) return err(appError('not_found'));
+
+      releaseExpiredHolds(world, clock, ids);
+      const today = manilaToday(clock);
+      const units = world.units
+        .filter((u) => u.property_id === property.id && u.status === 'listed')
+        .sort((a, b) => a.sort_order - b.sort_order);
+
+      // D97: one rule for the property and the unit page, so this reuses the same quote as quoteStay.
+      const results = units.map((unit) => {
+        const base = { unit_id: unit.id, total_centavos: null, required_centavos: null };
+        if (unit.mode !== 'short_stay') return { ...base, status: 'monthly' as const };
+        const stayTerms = world.unit_stay_terms.find((t) => t.unit_id === unit.id);
+        if (!stayTerms) return { ...base, status: 'not_bookable' as const };
+        const quote = quoteForUnit({
+          world,
+          unit,
+          stayTerms,
+          checkIn: input.checkIn,
+          checkOut: input.checkOut,
+          adults: input.adults,
+          children: input.children,
+          today,
+        });
+        if (!quote.ok) return { ...base, status: quote.reason };
+        const rangeEnd = addDays(input.checkOut, stayTerms.prep_nights);
+        if (hasActiveOccupancyOverlap(world, unit.id, input.checkIn, rangeEnd)) {
+          return { ...base, status: 'taken' as const };
+        }
+        return {
+          unit_id: unit.id,
+          status: 'available' as const,
+          total_centavos: quote.data.total_centavos,
+          required_centavos: quote.data.required_centavos,
+        };
+      });
+
+      return ok({
+        check_in: input.checkIn,
+        check_out: input.checkOut,
+        nights: nightsBetween(input.checkIn, input.checkOut),
+        results,
+      });
+    },
+
     async createBookingHold(input, session) {
       const guard = await beforeCall('createBookingHold', session);
       if (!guard.ok) return guard;

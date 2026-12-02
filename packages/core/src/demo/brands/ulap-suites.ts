@@ -493,7 +493,22 @@ export function buildUlapSuitesBrand(
         updated_at: createdAt,
       },
     ],
-    unitFees: [],
+    // P5-3 (D74): a required cleaning fee, so unit cards show "+ ₱500 cleaning fee" before dates.
+    unitFees: [
+      {
+        id: ids.fees.cleaning,
+        account_id: ids.account,
+        unit_id: ids.units.taalView1br,
+        code: 'cleaning',
+        label: 'Cleaning fee',
+        amount_centavos: centavos(50000),
+        basis: 'per_stay',
+        is_active: true,
+        sort_order: 0,
+        created_at: createdAt,
+        updated_at: createdAt,
+      },
+    ],
     // R-2b: a Christmas special day, so the Hours page and the guest Times section show one.
     specialDays: [
       {
