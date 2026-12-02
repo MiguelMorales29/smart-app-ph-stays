@@ -101,6 +101,9 @@ export const DEMO_IDS = {
       skylineLoft2br: 'dec0de10-0005-4000-8000-000000000007',
       gardenPatioStudio: 'dec0de10-0005-4000-8000-000000000008',
     },
+    fees: {
+      cleaning: 'dec0de10-000c-4000-8000-000000000001',
+    },
     paymentAccounts: {
       gcash: 'dec0de10-0009-4000-8000-000000000001',
       bpi: 'dec0de10-0009-4000-8000-000000000002',

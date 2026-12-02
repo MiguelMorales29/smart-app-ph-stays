@@ -63,7 +63,9 @@ describe('propertyPalette', () => {
     const p = propertyPalette({ brandColor });
     assertPalettePassesContrast(p);
     expect(p.foreground).toBe(PALETTE_BLACK);
-    expect(p.tint).toBeNull();
+    // K1: quiet fills and lines always come from the property, never the platform greys.
+    expect(p.tint.muted).toMatch(/^oklch\(/);
+    expect(contrastRatio(p.tint.border, p.property30)).toBeGreaterThan(1.1);
   });
 
   it('resolves all four demo brands with every pair passing WCAG AA', () => {
@@ -149,6 +151,16 @@ describe('propertyPalette', () => {
       assertPalettePassesContrast(p);
     },
   );
+
+  it('keeps quiet fills in the property hue with readable words for every demo brand (K1)', () => {
+    const world = resolveDemoWorld({ pack: 'marketing', clock: fixedClock(GOLDEN_CLOCK_ISO) });
+    for (const page of world.property_pages) {
+      const look = page.published?.look ?? page.draft.look;
+      const p = propertyPalette(look);
+      expect(contrastRatio(p.cardMuted, p.tint.muted)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(p.foreground, p.tint.muted)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 
   it('marks opposite-side page and card colours as mixed, and standalone page colour as tinted', () => {
     expect(

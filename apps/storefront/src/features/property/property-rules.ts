@@ -5,6 +5,7 @@ import {
   type Centavos,
   type PropertyContact,
   type PropertyPageDraft,
+  type PropertyDatesCheckView,
   type PropertyView,
   type PublicAmenityView,
   type PublicPagePhoto,
@@ -104,6 +105,12 @@ export interface UnitDisplayCard {
   readonly photos: readonly UnitCardPhoto[];
   readonly photoCount: number;
   readonly priceText: string | null;
+  /** "+ ₱500 cleaning fee" under a nightly price (D74). */
+  readonly feeNote: string | null;
+  /** The units behind the card (one, or every bed of a room) for dates-first results (D97). */
+  readonly unitIds: readonly string[];
+  readonly minNights: number | null;
+  readonly maxNights: number | null;
   readonly highlightChip: string | null;
   readonly maxGuests: number;
   readonly bedrooms: number;
@@ -449,6 +456,108 @@ export function formatUnitCardPrice(unit: PublicUnitCardView): string | null {
   return `${formatPeso(monthly)} a month`;
 }
 
+/**
+ * The required fee note under a nightly price (D74): "+ ₱500 cleaning fee", or "+ ₱700 in fees"
+ * when there are several. Null when the unit has none.
+ */
+export function requiredFeeNote(fees: PublicUnitCardView['required_fees']): string | null {
+  if (fees.length === 0) return null;
+  const only = fees[0];
+  if (fees.length === 1 && only) {
+    const name = only.label.trim().toLowerCase().includes('fee')
+      ? only.label.trim().toLowerCase()
+      : `${only.label.trim().toLowerCase()} fee`;
+    return only.basis === 'per_night'
+      ? `+ ${formatPeso(only.amount_centavos)} a night ${name}`
+      : `+ ${formatPeso(only.amount_centavos)} ${name}`;
+  }
+  const perStay = fees
+    .filter((f) => f.basis === 'per_stay')
+    .reduce((sum, f) => sum + f.amount_centavos, 0);
+  const perNight = fees
+    .filter((f) => f.basis === 'per_night')
+    .reduce((sum, f) => sum + f.amount_centavos, 0);
+  const parts = [
+    ...(perStay > 0 ? [`${formatPeso(perStay)} in fees`] : []),
+    ...(perNight > 0 ? [`${formatPeso(perNight)} a night in fees`] : []),
+  ];
+  return parts.length > 0 ? `+ ${parts.join(' and ')}` : null;
+}
+
+/**
+ * One wording for a unit's facts (cards and the unit page): "4 guests · 2 bedrooms · 2 beds · 1 bath
+ * · 32 m²", "Studio" when there is no bedroom; beds say their room instead.
+ */
+export function unitFactsLine(unit: PublicUnitCardView): string {
+  if (unit.unit_type === 'bed_space' && unit.room) {
+    const qualifier = roomQualifier(unit.room);
+    return [
+      `Bed in ${unit.room.name}`,
+      ...(qualifier ? [qualifier] : []),
+      unit.room.bathroom === 'in_room' ? 'Bathroom in the room' : 'Shared bathroom',
+    ].join(' · ');
+  }
+  const parts = [
+    formatGuestCount(unit.max_guests),
+    unit.bedrooms === 0
+      ? 'Studio'
+      : unit.bedrooms === 1
+        ? '1 bedroom'
+        : `${unit.bedrooms} bedrooms`,
+    formatBedCount(unit.beds),
+    unit.bathrooms === 1 ? '1 bath' : `${unit.bathrooms} baths`,
+    ...(unit.floor_area_sqm ? [`${unit.floor_area_sqm} m²`] : []),
+  ];
+  return parts.join(' · ');
+}
+
+export type CardDateStatus =
+  | { readonly kind: 'available'; readonly totalText: string; readonly nightsText: string }
+  | { readonly kind: 'unavailable'; readonly reason: string };
+
+function nightsText(count: number): string {
+  return `${count} ${count === 1 ? 'night' : 'nights'}`;
+}
+
+/**
+ * What a unit card says for the guest's dates (D97): the stay total when free, or why not. Null
+ * when there are no dates, or for monthly units, which don't take nightly dates.
+ */
+export function cardDateStatus(
+  card: Pick<UnitDisplayCard, 'unitIds' | 'minNights' | 'maxNights' | 'maxGuests'>,
+  check: PropertyDatesCheckView | null,
+): CardDateStatus | null {
+  if (!check) return null;
+  const results = check.results.filter((result) => card.unitIds.includes(result.unit_id));
+  if (results.length === 0 || results.every((result) => result.status === 'monthly')) return null;
+  const free = results
+    .filter((result) => result.status === 'available' && result.total_centavos !== null)
+    .sort((a, b) => (a.total_centavos ?? 0) - (b.total_centavos ?? 0))[0];
+  if (free?.total_centavos != null) {
+    return {
+      kind: 'available',
+      totalText: formatPeso(free.total_centavos),
+      nightsText: `for ${nightsText(check.nights)}`,
+    };
+  }
+  const status = results[0]?.status;
+  const reason =
+    status === 'taken'
+      ? 'Taken on those dates'
+      : status === 'min_nights'
+        ? `Stays here are at least ${nightsText(card.minNights ?? 2)}`
+        : status === 'max_nights'
+          ? `Stays here are at most ${nightsText(card.maxNights ?? 1)}`
+          : status === 'too_many_guests'
+            ? `Up to ${formatGuestCount(card.maxGuests)}`
+            : status === 'advance_notice'
+              ? 'Needs more notice for those dates'
+              : status === 'beyond_booking_window'
+                ? 'Not open for those dates yet'
+                : 'Ask the host about those dates';
+  return { kind: 'unavailable', reason };
+}
+
 const UNIT_TYPE_LABELS: Readonly<Record<UnitType, string>> = {
   entire_place: 'Whole place',
   private_room: 'Private room',
@@ -638,6 +747,10 @@ export function buildUnitDisplayCards(
         photos,
         photoCount: photos.length,
         priceText: formatUnitCardPrice(unit),
+        feeNote: unit.mode === 'short_stay' ? requiredFeeNote(unit.required_fees) : null,
+        unitIds: [unit.id],
+        minNights: unit.stay_terms?.min_nights ?? null,
+        maxNights: unit.stay_terms?.max_nights ?? null,
         highlightChip: resolveUnitHighlightChip(
           unit.amenity_ids,
           amenitiesById,
@@ -707,6 +820,10 @@ export function buildUnitDisplayCards(
       photos,
       photoCount: photos.length,
       priceText: lowestPriceTextForGroup(entry.units),
+      feeNote: first.mode === 'short_stay' ? requiredFeeNote(first.required_fees) : null,
+      unitIds: entry.units.map((bed) => bed.id),
+      minNights: first.stay_terms?.min_nights ?? null,
+      maxNights: first.stay_terms?.max_nights ?? null,
       highlightChip: resolveUnitHighlightChip(
         first.amenity_ids,
         amenitiesById,
@@ -963,11 +1080,18 @@ function normalizePhoneDigits(raw: string): string {
 }
 
 /** Builds only the contact links the owner has configured (including Call & Text when phone is set). */
+/** Adds a prefilled message where the channel takes one (m.me `text`, SMS `body`, wa.me `text`). */
+function withMessage(href: string, key: 'text' | 'body', message: string | undefined): string {
+  if (!message) return href;
+  return `${href}${href.includes('?') ? '&' : '?'}${key}=${encodeURIComponent(message)}`;
+}
+
 export function resolveContactLinks(
   contact: PropertyContact,
-  options?: { readonly includeSms?: boolean },
+  options?: { readonly includeSms?: boolean; readonly message?: string | undefined },
 ): readonly PropertyContactLink[] {
   const links: PropertyContactLink[] = [];
+  const message = options?.message?.trim() || undefined;
 
   if (contact.phone?.trim()) {
     const cleaned = contact.phone.trim();
@@ -984,7 +1108,7 @@ export function resolveContactLinks(
         kind: 'sms',
         label: 'Text (SMS)',
         detail: cleaned,
-        href: `sms:${digits}`,
+        href: withMessage(`sms:${digits}`, 'body', message),
         external: false,
       });
     }
@@ -994,7 +1118,9 @@ export function resolveContactLinks(
       kind: 'messenger',
       label: 'Messenger',
       detail: 'Fastest way to chat',
-      href: normalizeHttpUrl(contact.messenger),
+      href: /(^|\/\/)(www\.)?m\.me\//i.test(normalizeHttpUrl(contact.messenger))
+        ? withMessage(normalizeHttpUrl(contact.messenger), 'text', message)
+        : normalizeHttpUrl(contact.messenger),
       external: true,
     });
   }
@@ -1038,7 +1164,11 @@ export function resolveContactLinks(
   if (contact.whatsapp?.trim()) {
     const raw = contact.whatsapp.trim();
     const digits = raw.replace(/\D/g, '');
-    const href = /^https?:\/\//i.test(raw) ? raw : `https://wa.me/${digits}`;
+    const href = withMessage(
+      /^https?:\/\//i.test(raw) ? raw : `https://wa.me/${digits}`,
+      'text',
+      message,
+    );
     links.push({
       kind: 'whatsapp',
       label: 'WhatsApp',

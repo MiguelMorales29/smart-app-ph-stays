@@ -1209,6 +1209,7 @@ The API has two ways to reach the database, the same split the food app uses. Si
 | `get_property` | Someone opens a property link | The published page, its listed units, rules and amenities. Never arrival details or payment accounts |
 | `get_unit_calendar` | A unit page loads | The taken date ranges for the booking window, with no guest details |
 | `quote_stay` | Dates and guests are picked | The price lines and total, worked out on the server |
+| `check_property_dates` | A guest picks dates on the property page (D97) | One result per listed unit: the stay total from `quote_stay`, or why not (taken, too short, too many guests, monthly) |
 | `get_thread` | A private link is opened | The booking or inquiry, its status, messages, payment cards and, once confirmed, arrival details |
 | `post_message` | Either side sends a message | Saves the message and queues a notice. Refused on a closed thread |
 | `hide_message`, `close_thread`, `block_customer` | The owner deals with abuse | Hides one message, closes one conversation, or stops a customer from placing holds |

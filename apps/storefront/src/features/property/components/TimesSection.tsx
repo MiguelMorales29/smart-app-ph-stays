@@ -1,4 +1,5 @@
 import type { PropertyView } from '@smartapp/core';
+import { InfoList, type InfoRow } from '@smartapp/ui/compositions/info-list';
 import { CalendarClockIcon, Clock3Icon, EyeIcon } from 'lucide-react';
 
 import { formatSpecialDays, formatWeeklyHoursSummary } from '../property-rules';
@@ -9,57 +10,52 @@ export interface TimesSectionProps {
   readonly specialDays?: PropertyView['special_days'] | undefined;
 }
 
-/** Times (part 12): reply hours, viewing hours and special days in plain words. */
+const ICON = 'size-4 text-[var(--card-link,var(--property-10-text))]';
+
+/** Times (part 12): reply hours, viewing hours and special days in plain words (InfoList, K2). */
 export function TimesSection({ property, specialDays = [] }: TimesSectionProps) {
-  const replySummary = formatWeeklyHoursSummary(property.reply_hours, 'reply');
+  // G4: the host card already says how fast the owner replies; "Replies any time" (no hours set)
+  // only repeated it in other words, so Times shows reply hours only when the owner set them.
+  const replyText = formatWeeklyHoursSummary(property.reply_hours, 'reply');
+  const replySummary = replyText === 'Replies any time' ? null : replyText;
   const viewingSummary = formatWeeklyHoursSummary(property.viewing_hours, 'viewing');
   const special = formatSpecialDays(specialDays);
+
+  const rows: InfoRow[] = [];
+  if (replySummary) {
+    rows.push({
+      id: 'replies',
+      icon: <Clock3Icon aria-hidden="true" className={ICON} />,
+      label: replySummary,
+    });
+  }
+  if (viewingSummary) {
+    rows.push({
+      id: 'viewings',
+      icon: <EyeIcon aria-hidden="true" className={ICON} />,
+      label: viewingSummary,
+    });
+  }
+  if (special.length > 0) {
+    rows.push({
+      id: 'special',
+      icon: <CalendarClockIcon aria-hidden="true" className={ICON} />,
+      label: 'Special days',
+      description: special.map((day) => (
+        <span key={day.key} className="block tabular">
+          <span className="font-medium text-card-foreground">{day.when}</span> · {day.what}
+        </span>
+      )),
+    });
+  }
+  if (rows.length === 0) return null;
 
   return (
     <section aria-labelledby="times-heading" data-slot="times-section" className="space-y-4">
       <h2 id="times-heading" className="font-heading text-xl font-semibold tracking-tight">
         Times
       </h2>
-
-      <div className="space-y-3 rounded-2xl border border-border bg-card p-5 text-sm text-card-foreground">
-        {replySummary ? (
-          <div className="flex items-start gap-3">
-            <Clock3Icon
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-[var(--card-link,var(--property-10-text))]"
-            />
-            <p>{replySummary}</p>
-          </div>
-        ) : null}
-        {viewingSummary ? (
-          <div className="flex items-start gap-3 border-t border-border pt-3">
-            <EyeIcon
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-[var(--card-link,var(--property-10-text))]"
-            />
-            <p>{viewingSummary}</p>
-          </div>
-        ) : null}
-        {special.length > 0 ? (
-          <div className="flex items-start gap-3 border-t border-border pt-3">
-            <CalendarClockIcon
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-[var(--card-link,var(--property-10-text))]"
-            />
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <p className="font-medium">Special days</p>
-              <ul className="space-y-1">
-                {special.map((day) => (
-                  <li key={day.key} className="tabular">
-                    <span className="font-medium">{day.when}</span>
-                    <span className="text-muted-foreground"> · {day.what}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        ) : null}
-      </div>
+      <InfoList wrap rows={rows} className="rounded-2xl" />
     </section>
   );
 }

@@ -72,14 +72,11 @@ export function propertyThemeVars(
     '--card-muted-foreground': palette.cardMuted,
     '--logo-radius': logoRadius,
     ...(options?.controlHeight ? { '--control-h': options.controlHeight } : {}),
-    ...(palette.tint
-      ? {
-          '--muted': palette.tint.muted,
-          '--accent': palette.tint.muted,
-          '--accent-foreground': palette.foreground,
-          '--border': palette.tint.border,
-        }
-      : {}),
+    '--muted': palette.tint.muted,
+    '--accent': palette.tint.muted,
+    '--accent-foreground': palette.foreground,
+    '--border': palette.tint.border,
+    '--input': palette.tint.border,
   };
 }
 

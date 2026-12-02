@@ -2,7 +2,14 @@ import { DEMO_IDS, calendarDate, centavos, fixedClock } from '@smartapp/core';
 import { clearMemoryUploads, getDataSource, registerMemoryUploadUrl } from '@smartapp/data';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+
+// The Units section reads the dates from the address (D97); outside Next's router give it an empty one.
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: () => undefined, push: () => undefined }),
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => '/ulap-suites',
+}));
 
 async function loadProperty(slug: string, pack: 'marketing' | 'qa' = 'marketing') {
   const clock = fixedClock('2026-12-10T10:00:00+08:00');

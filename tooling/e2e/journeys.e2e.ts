@@ -510,3 +510,78 @@ test.describe('Owner journeys (FIX-1 J)', () => {
     expect(checkoutTouch).toEqual([]);
   });
 });
+
+const STOREFRONT_ORIGIN = 'http://127.0.0.1:3100';
+
+/** A December 2026 day in the stay calendar, read the way screen readers hear it. */
+function dayName(day: number, extra?: string): RegExp {
+  const date = `(December ${day}, 2026|${day} December 2026)`;
+  return new RegExp(extra ? `${date}.*${extra}` : date);
+}
+
+test.describe('Guest journeys (P5-3)', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('dates first: free units show their total, the unit page keeps the dates, Reserve carries them (D97)', async ({
+    page,
+  }) => {
+    await page.goto(`${STOREFRONT_ORIGIN}/ulap-suites?clock=golden`, { waitUntil: 'networkidle' });
+    await page.locator('[data-slot="guest-action-bar"]').getByText('Check dates').click();
+    const sheet = page.getByRole('dialog');
+    await expect(sheet.getByText('When are you staying?')).toBeVisible();
+    await sheet.getByRole('button', { name: dayName(14) }).click();
+    await sheet.getByRole('button', { name: dayName(16) }).click();
+    await sheet.getByRole('button', { name: 'Show units' }).click();
+    await expect(page).toHaveURL(/in=2026-12-14&out=2026-12-16/);
+
+    const ridge = page.locator('[data-slot="unit-card"]', { hasText: '1BR Ridge Suite' });
+    await expect(ridge.getByText('₱7,600')).toBeVisible();
+    await expect(page.locator('[data-slot="unit-card"]').first()).toContainText('1BR Ridge Suite');
+
+    await ridge.locator('a').click();
+    await expect(page).toHaveURL(/units\/ridge-suite-1br\?in=2026-12-14&out=2026-12-16/);
+    const bar = page.locator('[data-slot="unit-reserve-bar"]');
+    await expect(bar.getByText('₱7,600')).toBeVisible();
+    await expect(bar.locator('a', { hasText: 'Reserve' })).toHaveAttribute(
+      'href',
+      /\/ulap-suites\/book\?in=2026-12-14&out=2026-12-16&adults=2&unit=ridge-suite-1br/,
+    );
+  });
+
+  test('a stay can end on the morning of a taken night (D75), and taken dates say so', async ({
+    page,
+  }) => {
+    await page.goto(`${STOREFRONT_ORIGIN}/ulap-suites/units/studio-fog?clock=golden`, {
+      waitUntil: 'networkidle',
+    });
+    await page
+      .locator('[data-slot="unit-reserve-bar"]')
+      .getByRole('button', { name: 'Add dates', exact: true })
+      .click();
+    const sheet = page.getByRole('dialog');
+    await sheet.getByRole('button', { name: dayName(16) }).click();
+    await sheet.getByRole('button', { name: dayName(17, 'check-out only') }).click();
+    await expect(sheet.getByText(/Check-out only on 17 Dec/)).toBeVisible();
+    await sheet.getByRole('button', { name: 'Show the price' }).click();
+    await expect(page).toHaveURL(/in=2026-12-16&out=2026-12-17/);
+    await expect(
+      page.locator('[data-slot="unit-reserve-bar"]').locator('a', { hasText: 'Reserve' }),
+    ).toBeVisible();
+
+    await page.goto(
+      `${STOREFRONT_ORIGIN}/ulap-suites/units/studio-fog?clock=golden&in=2026-12-14&out=2026-12-16&adults=2`,
+      { waitUntil: 'networkidle' },
+    );
+    await expect(page.getByText('Those dates are taken. Pick other dates.').first()).toBeVisible();
+  });
+
+  test('a monthly unit shows rent first and what it takes to move in (D98)', async ({ page }) => {
+    await page.goto(`${STOREFRONT_ORIGIN}/ilaw-residences/units/studio-a?clock=golden`, {
+      waitUntil: 'networkidle',
+    });
+    const card = page.locator('[data-slot="unit-monthly-card"]');
+    await expect(card.getByText('Total to move in')).toBeVisible();
+    await expect(card.getByText('₱42,000')).toBeVisible();
+    await expect(card.getByText(/Reservation fee ₱3,000/)).toBeVisible();
+  });
+});

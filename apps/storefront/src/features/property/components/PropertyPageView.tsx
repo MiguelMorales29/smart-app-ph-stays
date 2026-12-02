@@ -1,4 +1,9 @@
-import type { CalendarDate, EditorPart, PropertyView } from '@smartapp/core';
+import type {
+  CalendarDate,
+  EditorPart,
+  PropertyDatesCheckView,
+  PropertyView,
+} from '@smartapp/core';
 import type { ReactNode } from 'react';
 
 import {
@@ -29,6 +34,8 @@ import { UnitsSection } from './UnitsSection';
 export interface PropertyPageViewProps {
   readonly propertyView: PropertyView;
   readonly today: CalendarDate;
+  /** Dates first (D97): results for the dates in the address. */
+  readonly datesCheck?: PropertyDatesCheckView | null | undefined;
   /** Optional wrapper used by the Page Editor preview (P5-5) to highlight and select parts. */
   readonly wrap?: ((part: EditorPart, node: ReactNode) => ReactNode) | undefined;
   readonly showBanner?: { readonly index: number; readonly at: number } | undefined;
@@ -45,6 +52,7 @@ const passthrough = (_part: EditorPart, node: ReactNode) => node;
 export function PropertyPageView({
   propertyView,
   today,
+  datesCheck = null,
   wrap = passthrough,
   showBanner,
 }: PropertyPageViewProps) {
@@ -119,6 +127,8 @@ export function PropertyPageView({
               cards={displayCards}
               unitCardAutoplay={published.look.unitCardAutoplay}
               unitCardSeconds={published.look.unitCardSeconds}
+              datesCheck={datesCheck}
+              today={today}
             />,
           )
         : null}

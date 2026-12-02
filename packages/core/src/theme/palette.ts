@@ -48,8 +48,11 @@ export interface PropertyPalette {
   readonly brandAccentText: string;
   readonly brandAccentSoft: string;
   readonly brandAccentSoftForeground: string;
-  /** Only with a standalone page colour: quiet fills and lines in the page's hue. */
-  readonly tint: { readonly muted: string; readonly border: string } | null;
+  /**
+   * Quiet fills (inputs, chips, switches) and lines: in the page's hue for a standalone page colour,
+   * otherwise in the card's hue. Always set, so the platform's own greys never leak into a property (K1).
+   */
+  readonly tint: { readonly muted: string; readonly border: string };
   /** True when the cards (30) are dark (e.g. an owner picked a dark card colour). */
   readonly dark: boolean;
   /** True when page and cards sit on opposite lightness sides. */
@@ -403,7 +406,15 @@ export function propertyPalette(look: PropertyLookInput): PropertyPalette {
           muted: formatOklch({ l: page.l - 0.03, c: Math.min(0.03, page.c), h: page.h }),
           border: formatOklch({ l: page.l - 0.09, c: Math.min(0.04, page.c), h: page.h }),
         }
-    : null;
+    : dark
+      ? {
+          muted: formatOklch({ l: card.l + 0.06, c: Math.min(0.04, card.c), h: card.h }),
+          border: formatOklch({ l: card.l + 0.12, c: Math.min(0.04, card.c), h: card.h }),
+        }
+      : {
+          muted: formatOklch({ l: card.l - 0.04, c: Math.min(0.03, card.c), h: card.h }),
+          border: formatOklch({ l: card.l - 0.1, c: Math.min(0.04, card.c), h: card.h }),
+        };
 
   const pageLink = formatOklch(untilReadable(base, pageHex, pageDark ? 'lighter' : 'darker'));
 

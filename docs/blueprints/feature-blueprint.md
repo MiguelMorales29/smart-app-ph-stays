@@ -115,7 +115,7 @@ Every feature has a fixed ID. **Wave** matches the Database blueprint: 1 is the 
 | ID | Feature | Wave | Pri | Uses |
 | --- | --- | --- | --- | --- |
 | PA-01 | Property home: photos, units, amenities, house rules, map link, contact, share link and QR | 1 | M | `get_property` |
-| PA-02 | Short-stay unit page: gallery, details, calendar with taken dates greyed, guest count, price breakdown | 1 | M | `get_unit_calendar`, `quote_stay` |
+| PA-02 | Short-stay unit page: gallery, details, calendar with taken dates greyed, guest count, price breakdown; dates first on the property page (D97) | 1 | M | `get_unit_calendar`, `quote_stay`, `check_property_dates` |
 | PA-03 | Long-term unit page: rent, inclusions, date available, advance and deposit terms | 2 | M | `unit_lease_terms` |
 | PA-04 | Dates and guests kept in the web address, so a shared link opens the same search | 1 | S |  |
 | PA-05 | Install as an app with the property's own name and icon; iPhone steps | 1 | M |  |

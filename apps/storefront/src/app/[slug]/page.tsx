@@ -1,4 +1,5 @@
 import { PropertyTheme } from '@smartapp/ui/compositions/property-theme';
+import type { PropertyDatesCheckView } from '@smartapp/core';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 
@@ -17,7 +18,12 @@ import {
   resolvePropertySections,
   toUnitChooserOptions,
 } from '@/features/property/property-rules';
-import { getServerPropertyResult, type RawSearchParams } from '@/lib/property-server';
+import { hasStayDates, parseStaySearch } from '@/features/stay/stay-search';
+import {
+  getServerPropertyResult,
+  getServerSource,
+  type RawSearchParams,
+} from '@/lib/property-server';
 
 interface PropertyHomePageProps {
   readonly params: Promise<{ readonly slug: string }>;
@@ -60,6 +66,24 @@ async function PropertyHomeInner({ params, searchParams }: PropertyHomePageProps
   const unitOptions = toUnitChooserOptions(unitCards);
   const checkDatesHref = resolvePrimaryCtaTarget(propertyView.property.slug, orderedUnits);
 
+  // Dates first (D97): with dates in the address, every unit says whether it is free and its total.
+  const stay = parseStaySearch(resolvedSearch);
+  let datesCheck: PropertyDatesCheckView | null = null;
+  if (hasStayDates(stay) && !propertyView.account.is_paused) {
+    const { source } = await getServerSource(resolvedSearch);
+    const res = await source.checkPropertyDates(
+      {
+        slug: propertyView.property.slug,
+        checkIn: stay.checkIn,
+        checkOut: stay.checkOut,
+        adults: stay.adults,
+        children: stay.children,
+      },
+      { role: 'guest' },
+    );
+    datesCheck = res.ok ? res.data : null;
+  }
+
   const frame = (
     <PropertyFrame
       propertyView={propertyView}
@@ -68,6 +92,7 @@ async function PropertyHomeInner({ params, searchParams }: PropertyHomePageProps
       actionBarClassName="lg:hidden"
       actionBar={
         <PropertyActionBar
+          slug={propertyView.property.slug}
           propertyName={propertyView.property.name}
           checkDatesHref={checkDatesHref}
           contact={propertyView.property.contact}
@@ -75,7 +100,7 @@ async function PropertyHomeInner({ params, searchParams }: PropertyHomePageProps
         />
       }
     >
-      <PropertyPageView propertyView={propertyView} today={today} />
+      <PropertyPageView propertyView={propertyView} today={today} datesCheck={datesCheck} />
     </PropertyFrame>
   );
 
