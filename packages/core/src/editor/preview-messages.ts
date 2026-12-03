@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { propertyPageDraftSchema } from '../schemas/tables/common.js';
+import { propertyViewSchema } from '../schemas/views/public.js';
 import { editorPartSchema } from './changes.js';
 
 /**
@@ -31,6 +32,21 @@ export const BANNER_TEXT_MAX: Readonly<Record<BannerTextField, number>> = {
  * plus banner slide selection and splash opening preview triggers.
  */
 export const editorToPreviewMessageSchema = z.discriminatedUnion('type', [
+  /**
+   * The page as guests would see it with the draft applied (getPageEditor's `preview`), sent once per
+   * frame load. Later `draft` messages replace only `page.published`, so typing sends little (P5-5).
+   */
+  z.object({
+    channel: channelSchema,
+    type: z.literal('view'),
+    view: propertyViewSchema,
+  }),
+  /** "Preview as a guest": hides the part outlines and lets every tap follow its link. */
+  z.object({
+    channel: channelSchema,
+    type: z.literal('guest-view'),
+    on: z.boolean(),
+  }),
   z.object({
     channel: channelSchema,
     type: z.literal('draft'),
@@ -112,10 +128,11 @@ export interface PostMessageTargetLike {
  */
 export function readEditorMessage(
   event: PreviewMessageEventLike,
-  dashboardOrigin: string,
+  dashboardOrigin: string | readonly string[],
   expectedParent: unknown,
 ): EditorToPreviewMessage | null {
-  if (event.origin !== dashboardOrigin) return null;
+  const allowed = typeof dashboardOrigin === 'string' ? [dashboardOrigin] : dashboardOrigin;
+  if (!allowed.includes(event.origin)) return null;
   if (expectedParent === null || expectedParent === undefined || event.source !== expectedParent) {
     return null;
   }

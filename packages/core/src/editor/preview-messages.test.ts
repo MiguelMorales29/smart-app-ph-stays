@@ -213,4 +213,24 @@ describe('preview-messages channel schema', () => {
     );
     expect(sent).toHaveLength(2);
   });
+
+  it('accepts a list of dashboard origins and a guest-view switch (P5-5)', () => {
+    const parentWin = { id: 'parent' };
+    const message = { channel: EDITOR_CHANNEL, type: 'guest-view' as const, on: true };
+    const origins = ['http://127.0.0.1:5174', 'http://localhost:5173'];
+    expect(
+      readEditorMessage(
+        { origin: 'http://localhost:5173', source: parentWin, data: message },
+        origins,
+        parentWin,
+      ),
+    ).toEqual(message);
+    expect(
+      readEditorMessage(
+        { origin: 'https://evil.example', source: parentWin, data: message },
+        origins,
+        parentWin,
+      ),
+    ).toBeNull();
+  });
 });

@@ -4,6 +4,8 @@ export interface NotifyOptions {
   readonly description?: string | undefined;
   /** Shows an Undo button; called if the person taps it. */
   readonly onUndo?: (() => void) | undefined;
+  /** One plain action instead of Undo, e.g. "View live" after publishing. */
+  readonly action?: { readonly label: string; readonly onClick: () => void } | undefined;
   /** How long it stays, in ms (default 5 s; 10 s when there is an Undo). */
   readonly timeout?: number | undefined;
 }
@@ -11,12 +13,12 @@ export interface NotifyOptions {
 type Kind = 'success' | 'info' | 'warning' | 'error';
 
 function show(kind: Kind, title: string, options: NotifyOptions = {}): string {
-  const { description, onUndo, timeout } = options;
+  const { description, onUndo, action, timeout } = options;
   return toast.add({
     title,
     type: kind,
     ...(description !== undefined ? { description } : {}),
-    timeout: timeout ?? (onUndo ? 10_000 : 5_000),
+    timeout: timeout ?? (onUndo || action ? 10_000 : 5_000),
     priority: kind === 'error' ? 'high' : 'low',
     ...(onUndo
       ? {
@@ -27,7 +29,9 @@ function show(kind: Kind, title: string, options: NotifyOptions = {}): string {
             },
           },
         }
-      : {}),
+      : action
+        ? { actionProps: { children: action.label, onClick: () => action.onClick() } }
+        : {}),
   });
 }
 

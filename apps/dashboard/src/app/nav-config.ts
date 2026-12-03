@@ -19,7 +19,7 @@ import {
   KeyRoundIcon,
   LayoutDashboardIcon,
   MessageSquareIcon,
-  PaletteIcon,
+  RocketIcon,
   ReceiptTextIcon,
   ScrollTextIcon,
   SettingsIcon,
@@ -43,6 +43,7 @@ export type DashboardMenuPlacement = 'dock' | 'more' | 'hidden';
 export type RouteFrameKind =
   | 'AuthFrame'
   | 'FocusFrame'
+  | 'EditorFrame'
   | 'AppFrame'
   | 'AdminFrame'
   | 'DevKit'
@@ -149,9 +150,9 @@ export const DASHBOARD_NAV_ITEMS: readonly DashboardNavDef[] = [
   },
   {
     id: 'editor',
-    label: 'Editor',
+    label: 'Your Smart App',
     path: '/editor',
-    icon: PaletteIcon,
+    icon: RocketIcon,
     wave: 1,
     mobileSlot: 'more',
     dotKey: 'editor_draft',

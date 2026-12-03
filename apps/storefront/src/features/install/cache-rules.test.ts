@@ -16,6 +16,7 @@ describe('offline cache rules (PA-06)', () => {
       '/ulap-suites/account',
       '/ulap-suites/find',
       '/ulap-suites/preview',
+      '/editor/ulap-suites',
       '/ulap-suites/t/abc',
     ]) {
       expect(keepsOffline(path)).toBe(false);

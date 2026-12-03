@@ -629,3 +629,35 @@ test.describe('Install and share (P5-4)', () => {
     await expect(page.getByText('Scan to book direct')).toBeVisible();
   });
 });
+
+test.describe('Your Smart App (P5-5)', () => {
+  test('change the tagline, undo, redo, publish: the preview follows and the page goes live', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.goto(`${DASHBOARD_ORIGIN}/editor`, { waitUntil: 'networkidle' });
+    const preview = page.frameLocator('iframe[title="Preview of your page"]');
+    const nameBlock = preview.locator('[data-editor-part="style"]');
+    await expect(nameBlock).toContainText('Wake up above the clouds in Tagaytay');
+
+    // A tap on the preview picks the part; its panel opens on the right.
+    await nameBlock.click();
+    const tagline = page.getByLabel('Tagline', { exact: true });
+    await expect(tagline).toBeVisible();
+    await tagline.fill('Sunrise stays above Taal');
+    await expect(nameBlock).toContainText('Sunrise stays above Taal');
+    await expect(page.getByRole('status').filter({ hasText: /Draft, \d+ changes/ })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(nameBlock).toContainText('Wake up above the clouds in Tagaytay');
+    await page.getByRole('button', { name: 'Redo' }).click();
+    await expect(nameBlock).toContainText('Sunrise stays above Taal');
+
+    await page.getByRole('button', { name: /^Publish \(\d+\)$/ }).click();
+    const sheet = page.getByRole('dialog', { name: 'Publish your page' });
+    await expect(sheet.getByText('Tagline changed')).toBeVisible();
+    await sheet.getByRole('button', { name: 'Publish page' }).click();
+    await expect(page.getByText('Page published')).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: /^Live$/ })).toBeVisible();
+  });
+});

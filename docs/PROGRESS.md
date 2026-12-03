@@ -68,7 +68,7 @@ Plan: `docs/prompts/P5-guide.md` and `docs/research/phase-5-completion-plan.md`.
 - [x] Prompt refresh: P5-guide and P5-3 to P5-7 as Claude build specs, reuse map, mock data plan (D96–D100)
 - [x] P5-3 Unit page and dates first
 - [x] P5-4 Install, splash, share previews, offline, share kit, privacy
-- [ ] P5-5 Your Smart App engine
+- [x] P5-5 Your Smart App engine (preview at `/editor/<slug>`, D101)
 - [ ] P5-6a Your Smart App look parts
 - [ ] P5-6b Your Smart App content parts
 - [ ] P5-7 Tests (jsdom 29, component and journey tests) and wrap-up

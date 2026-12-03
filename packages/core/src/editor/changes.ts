@@ -30,7 +30,7 @@ export const editorPartSchema = z.enum(EDITOR_PARTS);
 export type EditorPart = z.infer<typeof editorPartSchema>;
 
 export const EDITOR_PART_NAMES: Readonly<Record<EditorPart, string>> = {
-  style: 'Style: logo and colours',
+  style: 'Logo, colours and tagline',
   fonts: 'Fonts',
   install: 'Install look',
   hero: 'Hero photos',

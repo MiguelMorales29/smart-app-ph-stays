@@ -3,7 +3,7 @@ import { PHASE_DEVELOPMENT_SERVER, PHASE_TEST } from 'next/constants.js';
 
 import { withSerwist } from '@serwist/turbopack';
 
-import { resolveStorefrontBuildEnv } from './src/env-config';
+import { editorOrigins, resolveStorefrontBuildEnv } from './src/env-config';
 
 export function createStorefrontNextConfig(
   phase: string,
@@ -40,6 +40,18 @@ export function createStorefrontNextConfig(
           source: '/serwist/:path*',
           headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }],
         },
+        {
+          // Your Smart App preview (P5-5): only the dashboard may frame it, never cached or indexed.
+          source: '/editor/:path*',
+          headers: [
+            {
+              key: 'Content-Security-Policy',
+              value: `frame-ancestors ${["'self'", ...editorOrigins(resolved)].join(' ')}`,
+            },
+            { key: 'Cache-Control', value: 'no-store' },
+            { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+          ],
+        },
       ];
     },
     env: {
@@ -49,6 +61,7 @@ export function createStorefrontNextConfig(
       ...(resolved.API_BASE_URL !== undefined
         ? { NEXT_PUBLIC_API_BASE_URL: resolved.API_BASE_URL }
         : {}),
+      NEXT_PUBLIC_EDITOR_ORIGINS: editorOrigins(resolved).join(' '),
     },
   });
 }

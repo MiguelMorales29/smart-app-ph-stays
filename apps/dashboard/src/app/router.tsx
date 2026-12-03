@@ -68,7 +68,7 @@ const forgotPasswordRoute = createRoute({
   ),
 });
 
-// Focus frame routes (/onboarding, /editor)
+// Focus frame routes (/onboarding, /share/poster)
 const focusLayoutRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'focus-frame',
@@ -98,17 +98,18 @@ const onboardingRoute = createRoute({
   ),
 });
 
+// Your Smart App (P5-5): its own full-screen frame.
+const editorLayoutRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'editor-frame',
+  component: lazyRouteComponent(() => import('@/app/shell/EditorFrame'), 'EditorFrame'),
+});
+
 const editorRoute = createRoute({
-  getParentRoute: () => focusLayoutRoute,
+  getParentRoute: () => editorLayoutRoute,
   path: '/editor',
-  staticData: { page: { title: 'Page editor' } },
-  component: () => (
-    <PlaceholderScreen
-      title="Page editor"
-      phase={5}
-      secondaryLink={{ to: '/home', label: 'Return to dashboard' }}
-    />
-  ),
+  staticData: { page: { title: 'Your Smart App' } },
+  component: lazyRouteComponent(() => import('@/features/your-app/your-app-page'), 'YourAppPage'),
 });
 
 const sharePosterRoute = createRoute({
@@ -411,7 +412,8 @@ const devOnlyKitRoutes =
 const routeTree = rootRoute.addChildren([
   rootIndexRoute,
   authLayoutRoute.addChildren([signupRoute, loginRoute, forgotPasswordRoute]),
-  focusLayoutRoute.addChildren([onboardingRoute, editorRoute, sharePosterRoute]),
+  focusLayoutRoute.addChildren([onboardingRoute, sharePosterRoute]),
+  editorLayoutRoute.addChildren([editorRoute]),
   appLayoutRoute.addChildren([
     homeRoute,
     calendarRoute,

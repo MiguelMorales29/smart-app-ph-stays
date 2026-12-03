@@ -15,6 +15,7 @@ import {
   isActiveRoutePath,
   resolveNavCount,
 } from '@/app/nav-config';
+import { useNavDots } from '@/app/use-nav-dots';
 import { useDocumentTitle, usePageMeta } from '@/app/page-meta';
 import { DashboardSwitchGate } from '@/components/DashboardSwitchGate';
 import { PreviewRibbon } from '@/components/PreviewRibbon';
@@ -43,6 +44,7 @@ export function AppFrame() {
   const [quickAddOpen, setQuickAddOpen] = useState(false);
 
   const visibleItems = DASHBOARD_NAV_ITEMS.filter((item) => item.wave <= ACTIVE_WAVE);
+  const navDot = useNavDots();
 
   function toNavItem(item: (typeof visibleItems)[number]): NavItem {
     const count = resolveNavCount(item.countKey, counts);
@@ -53,6 +55,7 @@ export function AppFrame() {
       link: createElement(Link, { to: item.path }),
       active: isActiveRoutePath(pathname, item.path),
       ...(count !== undefined ? { count } : {}),
+      ...(navDot(item.dotKey) ? { dot: true } : {}),
     };
   }
 

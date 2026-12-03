@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { ExternalLinkIcon, PrinterIcon, Share2Icon } from 'lucide-react';
+import { ExternalLinkIcon, PrinterIcon, RocketIcon, Share2Icon } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@smartapp/ui/components/button';
 import { ShareSheet } from '@smartapp/ui/compositions/share-sheet';
@@ -8,7 +8,7 @@ import { publicPageUrl, shortPageUrl } from '@/app/public-url';
 
 /**
  * Home "Your page" card (O2, OW-20): whether the page is live, its address, View live, and the share
- * kit (link, QR, printable poster). Your Smart App adds "Edit" here in P5-5.
+ * kit (link, QR, printable poster), and Edit, which opens Your Smart App (P5-5).
  */
 export function YourPageCard() {
   const property = useOwnerPropertyQuery();
@@ -41,6 +41,15 @@ export function YourPageCard() {
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          className="min-h-11 gap-1.5 sm:min-h-9"
+          nativeButton={false}
+          render={<Link to="/editor" />}
+        >
+          <RocketIcon aria-hidden="true" className="size-4" />
+          Edit
+        </Button>
         {live ? (
           <Button
             variant="outline"

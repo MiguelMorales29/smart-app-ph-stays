@@ -95,7 +95,7 @@ describe('dashboard navigation & route catalog', () => {
     expect(byPath.get('/signup')).toMatchObject({ frame: 'AuthFrame', phase: 4 });
     expect(byPath.get('/login')).toMatchObject({ frame: 'AuthFrame', phase: 4 });
     expect(byPath.get('/onboarding')).toMatchObject({ frame: 'FocusFrame', phase: 4 });
-    expect(byPath.get('/editor')).toMatchObject({ frame: 'FocusFrame', phase: 5 });
+    expect(byPath.get('/editor')).toMatchObject({ frame: 'EditorFrame', phase: 5 });
     expect(byPath.get('/calendar')).toMatchObject({ frame: 'AppFrame', phase: 6 });
     expect(byPath.get('/settings/payments')).toMatchObject({ frame: 'AppFrame', phase: 4 });
     expect(byPath.get('/settings/activity')).toMatchObject({ frame: 'AppFrame', phase: 8 });

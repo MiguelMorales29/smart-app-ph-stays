@@ -57,7 +57,7 @@ const ROW_COPY: Record<RowKey, RowCopy> = {
   publish: {
     title: 'Publish your page',
     hint: 'Your page goes live and guests can book.',
-    action: 'Open the page editor',
+    action: 'Open Your Smart App',
     waiting: 'Waits for our approval of your account.',
   },
 };
