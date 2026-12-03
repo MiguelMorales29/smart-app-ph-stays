@@ -25,7 +25,7 @@ export const DASHBOARD_ROUTE_CATALOG: readonly RouteCatalogEntry[] = [
     frame: 'FocusFrame',
     phase: 4,
   },
-  { app: 'dashboard', path: '/editor', label: 'Page editor', frame: 'FocusFrame', phase: 5 },
+  { app: 'dashboard', path: '/editor', label: 'Your Smart App', frame: 'EditorFrame', phase: 5 },
   { app: 'dashboard', path: '/home', label: 'Dashboard home', frame: 'AppFrame', phase: 8 },
   { app: 'dashboard', path: '/calendar', label: 'Calendar', frame: 'AppFrame', phase: 6 },
   { app: 'dashboard', path: '/bookings', label: 'Bookings', frame: 'AppFrame', phase: 8 },

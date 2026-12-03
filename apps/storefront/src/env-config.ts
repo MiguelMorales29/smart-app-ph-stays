@@ -14,6 +14,8 @@ export const storefrontEnvSchema = z
     DATA_SOURCE: dataSourceSchema,
     STOREFRONT_ORIGIN: z.string(),
     API_BASE_URL: z.string().optional(),
+    /** The dashboard that may frame the Your Smart App preview (`/editor/<slug>`, P5-5). */
+    DASHBOARD_ORIGIN: z.string().optional(),
   })
   .refine((value) => !(value.APP_ENV === 'production' && value.DATA_SOURCE === 'memory'), {
     message: 'APP_ENV=production cannot use DATA_SOURCE=memory. Set DATA_SOURCE=http.',
@@ -40,6 +42,7 @@ export function resolveStorefrontBuildEnv(
   const rawDataSource = normalizeNonEmpty(rawEnv.NEXT_PUBLIC_DATA_SOURCE ?? rawEnv.DATA_SOURCE);
   const rawOrigin = normalizeNonEmpty(rawEnv.NEXT_PUBLIC_STOREFRONT_ORIGIN) ?? '';
   const rawApiBaseUrl = normalizeNonEmpty(rawEnv.NEXT_PUBLIC_API_BASE_URL);
+  const rawDashboardOrigin = normalizeNonEmpty(rawEnv.NEXT_PUBLIC_DASHBOARD_ORIGIN);
 
   if (options.isDevServer) {
     return storefrontEnvSchema.parse({
@@ -47,6 +50,7 @@ export function resolveStorefrontBuildEnv(
       DATA_SOURCE: rawDataSource ?? 'memory',
       STOREFRONT_ORIGIN: rawOrigin,
       ...(rawApiBaseUrl !== undefined ? { API_BASE_URL: rawApiBaseUrl } : {}),
+      ...(rawDashboardOrigin !== undefined ? { DASHBOARD_ORIGIN: rawDashboardOrigin } : {}),
     });
   }
 
@@ -75,5 +79,23 @@ export function resolveStorefrontBuildEnv(
     DATA_SOURCE: rawDataSource,
     STOREFRONT_ORIGIN: rawOrigin,
     ...(rawApiBaseUrl !== undefined ? { API_BASE_URL: rawApiBaseUrl } : {}),
+    ...(rawDashboardOrigin !== undefined ? { DASHBOARD_ORIGIN: rawDashboardOrigin } : {}),
   });
+}
+
+/** Local dashboards that may frame the preview outside production (Vite dev 5173, preview 5174). */
+const LOCAL_DASHBOARD_ORIGINS = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:5174',
+  'http://127.0.0.1:5174',
+] as const;
+
+/**
+ * Who may frame `/editor/<slug>` and send it a draft (P5-5): the configured dashboard, plus the local
+ * dashboards outside production. Used for the `frame-ancestors` header and the postMessage check.
+ */
+export function editorOrigins(env: Pick<StorefrontEnv, 'APP_ENV' | 'DASHBOARD_ORIGIN'>): string[] {
+  const configured = env.DASHBOARD_ORIGIN ? [env.DASHBOARD_ORIGIN.replace(/\/$/, '')] : [];
+  return env.APP_ENV === 'production' ? configured : [...configured, ...LOCAL_DASHBOARD_ORIGINS];
 }

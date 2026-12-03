@@ -22,6 +22,7 @@ import {
 } from '@smartapp/ui/components/sidebar';
 import { StatusAvatar } from '@smartapp/ui/compositions/status-avatar';
 import { useDashboard } from '@/app/dashboard-context';
+import { useNavDots } from '@/app/use-nav-dots';
 import {
   ACTIVE_WAVE,
   DASHBOARD_NAV_ITEMS,
@@ -36,6 +37,7 @@ export function AppSidebar() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { client, counts } = useDashboard();
   const visibleItems = DASHBOARD_NAV_ITEMS.filter((item) => item.wave <= ACTIVE_WAVE);
+  const navDot = useNavDots();
   const quickAddItems = QUICK_ADD_ITEMS.filter((item) => item.wave <= ACTIVE_WAVE);
   const propertyName = client?.propertyName ?? 'My Property';
 
@@ -129,6 +131,10 @@ export function AppSidebar() {
                   </SidebarMenuButton>
                   {count !== undefined ? (
                     <SidebarMenuBadge className="tabular">{count}</SidebarMenuBadge>
+                  ) : navDot(item.dotKey) ? (
+                    <SidebarMenuBadge aria-label="Changes not published yet">
+                      <span className="size-2 rounded-full bg-primary" />
+                    </SidebarMenuBadge>
                   ) : null}
                 </SidebarMenuItem>
               );

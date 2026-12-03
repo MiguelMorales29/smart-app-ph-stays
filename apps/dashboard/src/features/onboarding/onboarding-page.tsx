@@ -1575,7 +1575,7 @@ function ReviewStep({
       onBack={() => onEdit(6)}
       primary={
         <Button className="min-h-11" nativeButton={false} render={<Link to="/editor" />}>
-          Open the page editor
+          Open Your Smart App
         </Button>
       }
     >
@@ -1621,7 +1621,7 @@ function ReviewStep({
           {pending
             ? 'Ready. You can publish once we approve you.'
             : ready
-              ? 'Your page is ready to publish. Publishing arrives with the page editor.'
+              ? 'Your page is ready. Publish it from Your Smart App.'
               : 'Finish the steps above, then publish your page.'}
         </p>
       </div>

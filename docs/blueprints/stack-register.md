@@ -141,7 +141,7 @@ fast-uri 3.1.9, body-parser 2.4.0, multer 2.5.0, qs 6.16.1, seroval 1.6.11, sero
 | Meta Conversions API calls (direct HTTPS) | Server events with deterministic IDs | Planned; no SDK |
 | PostgreSQL extension `btree_gist` | Needed for the overlap exclusion constraint | Planned; enabled in the migration |
 | Zod-to-OpenAPI or similar | Keeps `docs/api.md` in step with the schemas | Idea only |
-| Zustand, with zundo | Page editor state: draft, selection, save status, Undo and Redo (50 steps) | Planned, decided 16 November 2026; editor only; exact version chosen at install, after the food editor moves to it |
+| Zustand 5.1.0, with zundo 2.3.0 (both MIT) | Page editor state: draft, selection, save status, Undo and Redo (50 steps) | Installed in P5-5 (D100); dashboard only, Your Smart App only |
 
 Checked on 14 November 2026: the food app's API has no rate limiter installed, so `@nestjs/throttler` is a true addition. Its limits are kept in memory by default, which is correct only while one API instance runs.
 
