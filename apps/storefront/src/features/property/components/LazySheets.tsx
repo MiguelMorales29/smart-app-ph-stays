@@ -72,3 +72,9 @@ export const LazyShareSheet = dynamic(
   () => import('@smartapp/ui/compositions/share-sheet').then((m) => m.ShareSheet),
   { ssr: false },
 );
+
+/** The dates sheet and its calendar load the first time a guest opens it (P5-7 budget). */
+export const LazyDatesSheet = dynamic(
+  () => import('../../stay/DatesSheet').then((m) => m.DatesSheet),
+  { ssr: false },
+);

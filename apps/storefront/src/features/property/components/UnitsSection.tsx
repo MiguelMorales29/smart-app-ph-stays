@@ -28,7 +28,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
-import { DatesSheet } from '../../stay/DatesSheet';
+import { LazyDatesSheet } from './LazySheets';
 import { guestsText, withStay } from '../../stay/stay-search';
 import { useStaySearch } from '../../stay/use-stay-search';
 import {
@@ -80,6 +80,9 @@ export function UnitsSection({
   const { search, setSearch, pending } = useStaySearch();
   const params = useSearchParams();
   const datesOpen = params.get('dates') === 'open';
+  // The sheet's code loads the first time it opens and then stays, so closing still animates.
+  const [datesMounted, setDatesMounted] = useState(datesOpen);
+  if (datesOpen && !datesMounted) setDatesMounted(true);
   const [activeTab, setActiveTab] = useState<'stays' | 'rentals'>('stays');
   const [showAllOnPhone, setShowAllOnPhone] = useState(false);
 
@@ -371,16 +374,18 @@ export function UnitsSection({
         </div>
       ) : null}
 
-      <DatesSheet
-        open={datesOpen}
-        onOpenChange={(open) => {
-          if (!open) setSearch(search.checkIn && search.checkOut ? search : null, '');
-        }}
-        value={search}
-        today={today}
-        onApply={(next) => setSearch(next, '#units')}
-        onClear={() => setSearch(null, '')}
-      />
+      {datesMounted ? (
+        <LazyDatesSheet
+          open={datesOpen}
+          onOpenChange={(open) => {
+            if (!open) setSearch(search.checkIn && search.checkOut ? search : null, '');
+          }}
+          value={search}
+          today={today}
+          onApply={(next) => setSearch(next, '#units')}
+          onClear={() => setSearch(null, '')}
+        />
+      ) : null}
 
       {quickLookCard ? (
         <LazyUnitQuickLookSheet
