@@ -582,7 +582,11 @@ test.describe('Guest journeys (P5-3)', () => {
     const card = page.locator('[data-slot="unit-monthly-card"]');
     await expect(card.getByText('Total to move in')).toBeVisible();
     await expect(card.getByText('₱42,000')).toBeVisible();
-    await expect(card.getByText(/Reservation fee ₱3,000/)).toBeVisible();
+    // Q2 (D105): the ₱3,000 reservation fee is taken off the move-in total.
+    await expect(card.getByText('−₱3,000')).toBeVisible();
+    await expect(card.getByText('Left to pay at move-in')).toBeVisible();
+    await expect(card.getByText('₱39,000')).toBeVisible();
+    await expect(card.getByText(/taken off your move-in total/)).toBeVisible();
   });
 });
 

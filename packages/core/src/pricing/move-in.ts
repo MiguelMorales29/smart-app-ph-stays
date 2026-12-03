@@ -18,10 +18,13 @@ export interface MoveInCost {
   /** Advance (or the first month) plus deposit: what the tenant pays to move in. */
   readonly total_centavos: Centavos;
   /**
-   * Paid to hold the unit; kept apart and not added to the total until it is decided whether it is
-   * deducted from the move-in payment (D98, open question Q2).
+   * Paid now to hold the unit, and taken off the move-in payment (D105, Q2): Philippine leases
+   * usually turn it into part of the advance or deposit, and charging it on top could pass the Rent
+   * Control cap of 1 month advance and 2 months deposit.
    */
   readonly reservation_fee_centavos: Centavos | null;
+  /** What is left to pay at move-in: the total less the reservation fee (never below zero). */
+  readonly due_at_move_in_centavos: Centavos;
 }
 
 /** RA 9653 coverage: residential units at ₱10,000 a month or less (extended through 31 Dec 2026). */
@@ -48,11 +51,12 @@ export function moveInCost(terms: MoveInTerms): MoveInCost {
     });
   }
   const total = lines.reduce((sum, line) => sum + line.amount_centavos, 0);
+  const fee = Math.min(Math.max(terms.reservation_fee_centavos, 0), total);
   return {
     lines,
     total_centavos: centavos(total),
-    reservation_fee_centavos:
-      terms.reservation_fee_centavos > 0 ? centavos(terms.reservation_fee_centavos) : null,
+    reservation_fee_centavos: fee > 0 ? centavos(fee) : null,
+    due_at_move_in_centavos: centavos(total - fee),
   };
 }
 
