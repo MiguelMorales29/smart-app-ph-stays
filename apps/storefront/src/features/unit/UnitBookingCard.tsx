@@ -18,7 +18,7 @@ import { useMemo, useState } from 'react';
 
 import { LazyPropertyContactSheet } from '../property/components/LazySheets';
 import { formatManilaStayRangeShort } from '../property/stay-words';
-import { DatesSheet } from '../stay/DatesSheet';
+import { LazyDatesSheet } from '@/features/property/components/LazySheets';
 import { guestsText, withStay } from '../stay/stay-search';
 import { useStaySearch } from '../stay/use-stay-search';
 import { nightlyPriceFor, takenNightsFrom, type QuoteProblem } from './unit-rules';
@@ -52,6 +52,9 @@ export interface UnitBookingCardProps {
 export function UnitBookingCard(props: UnitBookingCardProps) {
   const { search, setSearch, pending } = useStaySearch();
   const [datesOpen, setDatesOpen] = useState(false);
+  // The sheet's code loads the first time it opens and then stays, so closing still animates.
+  const [datesMounted, setDatesMounted] = useState(false);
+  if (datesOpen && !datesMounted) setDatesMounted(true);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [contactMounted, setContactMounted] = useState(false);
@@ -87,30 +90,32 @@ export function UnitBookingCard(props: UnitBookingCardProps) {
 
   const sheets = (
     <>
-      <DatesSheet
-        open={datesOpen}
-        onOpenChange={setDatesOpen}
-        value={search}
-        today={props.today}
-        title="Pick your dates"
-        applyLabel="Show the price"
-        takenNights={taken}
-        nightlyCentavos={(night) =>
-          nightlyPriceFor(props.calendar, props.baseNightlyCentavos, night)
-        }
-        minNights={props.minNights}
-        maxNights={props.maxNights}
-        lastNight={lastNight}
-        maxGuests={props.maxGuests}
-        onApply={(next) => {
-          setDatesOpen(false);
-          setSearch(next);
-        }}
-        onClear={() => {
-          setDatesOpen(false);
-          setSearch(null);
-        }}
-      />
+      {datesMounted ? (
+        <LazyDatesSheet
+          open={datesOpen}
+          onOpenChange={setDatesOpen}
+          value={search}
+          today={props.today}
+          title="Pick your dates"
+          applyLabel="Show the price"
+          takenNights={taken}
+          nightlyCentavos={(night) =>
+            nightlyPriceFor(props.calendar, props.baseNightlyCentavos, night)
+          }
+          minNights={props.minNights}
+          maxNights={props.maxNights}
+          lastNight={lastNight}
+          maxGuests={props.maxGuests}
+          onApply={(next) => {
+            setDatesOpen(false);
+            setSearch(next);
+          }}
+          onClear={() => {
+            setDatesOpen(false);
+            setSearch(null);
+          }}
+        />
+      ) : null}
       {props.quote ? (
         <AppSheet
           open={detailsOpen}

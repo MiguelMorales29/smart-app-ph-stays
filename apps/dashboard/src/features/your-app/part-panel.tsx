@@ -1,17 +1,32 @@
+import { Suspense, lazy } from 'react';
 import type { EditorPart, PropertyPageDraft, PropertyView, PublicPagePhoto } from '@smartapp/core';
+import { Skeleton } from '@smartapp/ui/components/skeleton';
 
-import {
-  AboutPanel,
-  AnnouncementPanel,
-  BannersPanel,
-  FaqPanel,
-  HighlightsPanel,
-  OwnedPanel,
-  SeoPanel,
-  UnitsPanel,
-} from './content-panels';
-import { FontsPanel, HeroPanel, InstallPanel } from './look-panels';
-import { StylePanel } from './style-panel';
+// Each group of panels is its own chunk, so opening Your Smart App loads only the list and preview;
+// the style designer's colour library comes with the Style panel (budget, P5-7).
+const StylePanel = lazy(() => import('./style-panel').then((m) => ({ default: m.StylePanel })));
+const FontsPanel = lazy(() => import('./look-panels').then((m) => ({ default: m.FontsPanel })));
+const InstallPanel = lazy(() => import('./look-panels').then((m) => ({ default: m.InstallPanel })));
+const HeroPanel = lazy(() => import('./look-panels').then((m) => ({ default: m.HeroPanel })));
+const content = () => import('./content-panels');
+const BannersPanel = lazy(() => content().then((m) => ({ default: m.BannersPanel })));
+const AnnouncementPanel = lazy(() => content().then((m) => ({ default: m.AnnouncementPanel })));
+const AboutPanel = lazy(() => content().then((m) => ({ default: m.AboutPanel })));
+const UnitsPanel = lazy(() => content().then((m) => ({ default: m.UnitsPanel })));
+const HighlightsPanel = lazy(() => content().then((m) => ({ default: m.HighlightsPanel })));
+const OwnedPanel = lazy(() => content().then((m) => ({ default: m.OwnedPanel })));
+const FaqPanel = lazy(() => content().then((m) => ({ default: m.FaqPanel })));
+const SeoPanel = lazy(() => content().then((m) => ({ default: m.SeoPanel })));
+
+function PanelSkeleton() {
+  return (
+    <div className="flex flex-col gap-3 p-4" aria-busy="true">
+      <Skeleton className="h-5 w-32" />
+      <Skeleton className="h-11 w-full" />
+      <Skeleton className="h-24 w-full" />
+    </div>
+  );
+}
 
 export type DraftUpdate = (
   fn: (draft: PropertyPageDraft) => PropertyPageDraft,
@@ -31,8 +46,16 @@ export interface PartPanelProps {
 }
 
 /** One part's panel: look parts (P5-6a) and content parts (P5-6b). Every change goes through the store. */
-export function PartPanel({ part, draft, update, view, logoSrc, onLogo, undo }: PartPanelProps) {
-  const content = { draft, update, view, undo };
+export function PartPanel(props: PartPanelProps) {
+  return (
+    <Suspense fallback={<PanelSkeleton />}>
+      <PanelFor {...props} />
+    </Suspense>
+  );
+}
+
+function PanelFor({ part, draft, update, view, logoSrc, onLogo, undo }: PartPanelProps) {
+  const shared = { draft, update, view, undo };
   switch (part) {
     case 'style':
       return <StylePanel draft={draft} update={update} logoSrc={logoSrc} onLogo={onLogo} />;
@@ -43,22 +66,22 @@ export function PartPanel({ part, draft, update, view, logoSrc, onLogo, undo }: 
     case 'hero':
       return <HeroPanel draft={draft} update={update} view={view} />;
     case 'banners':
-      return <BannersPanel {...content} />;
+      return <BannersPanel {...shared} />;
     case 'announcement':
-      return <AnnouncementPanel {...content} />;
+      return <AnnouncementPanel {...shared} />;
     case 'about':
-      return <AboutPanel {...content} />;
+      return <AboutPanel {...shared} />;
     case 'units':
-      return <UnitsPanel {...content} />;
+      return <UnitsPanel {...shared} />;
     case 'highlights':
-      return <HighlightsPanel {...content} />;
+      return <HighlightsPanel {...shared} />;
     case 'rules':
     case 'location':
     case 'times':
-      return <OwnedPanel {...content} part={part} />;
+      return <OwnedPanel {...shared} part={part} />;
     case 'faq':
-      return <FaqPanel {...content} />;
+      return <FaqPanel {...shared} />;
     case 'seo':
-      return <SeoPanel {...content} />;
+      return <SeoPanel {...shared} />;
   }
 }
