@@ -67,3 +67,8 @@ export const LazyUnitPhotoCarouselInteractive = dynamic(
   () => import('./UnitPhotoCarouselInteractive').then((m) => m.UnitPhotoCarouselInteractive),
   { ssr: false },
 );
+
+export const LazyShareSheet = dynamic(
+  () => import('@smartapp/ui/compositions/share-sheet').then((m) => m.ShareSheet),
+  { ssr: false },
+);

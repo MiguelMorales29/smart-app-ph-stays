@@ -1,19 +1,11 @@
 'use client';
 
 import { Button } from '@smartapp/ui/components/button';
-import { copyText } from '@smartapp/ui/lib/copy-text';
-import {
-  BadgeCheckIcon,
-  CheckIcon,
-  ExternalLinkIcon,
-  MapPinIcon,
-  Share2Icon,
-  StarIcon,
-} from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { BadgeCheckIcon, ExternalLinkIcon, MapPinIcon, Share2Icon, StarIcon } from 'lucide-react';
+import { useState } from 'react';
 
 import type { StartingPrice } from '../property-rules';
-import { LazyVerifiedOwnerSheet } from './LazySheets';
+import { LazyShareSheet, LazyVerifiedOwnerSheet } from './LazySheets';
 
 export interface PropertyNameBlockProps {
   readonly name: string;
@@ -41,34 +33,8 @@ export function PropertyNameBlock({
 }: PropertyNameBlockProps) {
   const [verifiedOpen, setVerifiedOpen] = useState(false);
   const [verifiedMounted, setVerifiedMounted] = useState(false);
-  const [shareState, setShareState] = useState<'idle' | 'copied' | 'failed'>('idle');
-
-  useEffect(() => {
-    if (shareState === 'idle') return;
-    const timer = window.setTimeout(() => setShareState('idle'), 2400);
-    return () => window.clearTimeout(timer);
-  }, [shareState]);
-
-  async function handleShare() {
-    const url = window.location.href;
-    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-      try {
-        await navigator.share({
-          title: name,
-          ...(tagline ? { text: tagline } : {}),
-          url,
-        });
-        return;
-      } catch (caught: unknown) {
-        if (caught instanceof DOMException && caught.name === 'AbortError') {
-          return;
-        }
-      }
-    }
-
-    const copied = await copyText(url);
-    setShareState(copied ? 'copied' : 'failed');
-  }
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareMounted, setShareMounted] = useState(false);
 
   return (
     <section data-slot="property-name-block" className="space-y-3">
@@ -121,16 +87,15 @@ export function PropertyNameBlock({
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => void handleShare()}
-          aria-label={shareState === 'copied' ? 'Link copied' : `Share ${name}`}
+          onClick={() => {
+            setShareMounted(true);
+            setShareOpen(true);
+          }}
+          aria-label={`Share ${name}`}
           className="min-h-11 shrink-0 gap-1.5 rounded-full px-3.5"
         >
-          {shareState === 'copied' ? (
-            <CheckIcon aria-hidden="true" className="size-4 text-success" />
-          ) : (
-            <Share2Icon aria-hidden="true" className="size-4" />
-          )}
-          <span className="text-sm">{shareState === 'copied' ? 'Copied' : 'Share'}</span>
+          <Share2Icon aria-hidden="true" className="size-4" />
+          <span className="text-sm">Share</span>
         </Button>
       </div>
 
@@ -140,13 +105,21 @@ export function PropertyNameBlock({
         </p>
       ) : null}
 
-      <span role="status" aria-live="polite" className="sr-only">
-        {shareState === 'copied'
-          ? 'Link copied to clipboard.'
-          : shareState === 'failed'
-            ? 'Could not copy link. Copy the address from your browser bar.'
-            : ''}
-      </span>
+      {shareMounted ? (
+        <LazyShareSheet
+          open={shareOpen}
+          onOpenChange={setShareOpen}
+          url={
+            typeof window === 'undefined'
+              ? ''
+              : `${window.location.origin}${window.location.pathname}`
+          }
+          title={`Share ${name}`}
+          shareTitle={name}
+          shareText={tagline ?? undefined}
+          qrFileName={`${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-qr`}
+        />
+      ) : null}
 
       {verifiedMounted ? (
         <LazyVerifiedOwnerSheet

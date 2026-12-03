@@ -3,13 +3,22 @@ import { Button } from '@smartapp/ui/components/button';
 import {
   ExternalLinkIcon,
   GlobeIcon,
+  MapIcon,
   MapPinIcon,
   MessageCircleIcon,
   PhoneIcon,
   StarIcon,
 } from 'lucide-react';
 
-import { formatAreaLabel, resolveContactLinks, type PropertyContactLink } from '../property-rules';
+import { InfoList } from '@smartapp/ui/compositions/info-list';
+
+import { GUEST_ROW_ICON } from '../policy-rows';
+import {
+  areaMapUrl,
+  formatAreaLabel,
+  resolveContactLinks,
+  type PropertyContactLink,
+} from '../property-rules';
 
 function contactIcon(kind: PropertyContactLink['kind']) {
   if (kind === 'phone') return PhoneIcon;
@@ -42,16 +51,29 @@ export function LocationContactSection({ property }: LocationContactSectionProps
       </h2>
 
       <div className="space-y-4 rounded-2xl border border-border bg-card p-5 text-card-foreground">
-        <div className="flex items-start gap-3">
-          <MapPinIcon
-            aria-hidden="true"
-            className="mt-0.5 size-5 shrink-0 text-[var(--card-link,var(--property-10-text))]"
-          />
-          <div className="space-y-1">
-            <p className="font-heading text-base font-semibold">{areaLabel}</p>
-            <p className="text-sm text-muted-foreground">Exact address is shared after payment</p>
-          </div>
-        </div>
+        <InfoList
+          rows={[
+            {
+              id: 'area',
+              icon: <MapPinIcon aria-hidden="true" className={GUEST_ROW_ICON} />,
+              label: areaLabel,
+              description: 'Exact address is shared after payment',
+            },
+            {
+              // A22: the area on Google Maps (never the exact pin before payment, E7).
+              id: 'map',
+              icon: <MapIcon aria-hidden="true" className={GUEST_ROW_ICON} />,
+              label: 'Open the area in Google Maps',
+              href: areaMapUrl(property),
+              external: true,
+              value: (
+                <ExternalLinkIcon aria-hidden="true" className="size-4 text-muted-foreground" />
+              ),
+            },
+          ]}
+          wrap
+          className="-m-1 border-0 bg-transparent"
+        />
 
         {contactLinks.length > 0 ? (
           <div className="flex flex-wrap gap-2 border-t border-border pt-4">

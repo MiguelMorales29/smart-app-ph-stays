@@ -18,3 +18,16 @@
     font-size: 1rem;
   }
 }
+
+/* PA-06: a saved copy never shows dates, prices or Reserve; a short note stands in for them. */
+@layer utilities {
+  html[data-offline] [data-online-only] {
+    display: none !important;
+  }
+  [data-offline-only] {
+    display: none;
+  }
+  html[data-offline] [data-offline-only] {
+    display: block;
+  }
+}

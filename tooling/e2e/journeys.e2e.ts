@@ -585,3 +585,47 @@ test.describe('Guest journeys (P5-3)', () => {
     await expect(card.getByText(/Reservation fee ₱3,000/)).toBeVisible();
   });
 });
+
+test.describe('Install and share (P5-4)', () => {
+  test('each property is its own app: manifest, icons and splash pictures load', async ({
+    request,
+  }) => {
+    const manifest = await request.get(`${STOREFRONT_ORIGIN}/ulap-suites/manifest.webmanifest`);
+    expect(manifest.ok()).toBe(true);
+    const body: unknown = await manifest.json();
+    expect(body).toMatchObject({
+      id: '/ulap-suites/',
+      scope: '/ulap-suites/',
+      name: 'Ulap Suites',
+      display: 'standalone',
+    });
+    for (const path of [
+      '/ulap-suites/icon/icon-192.png',
+      '/ulap-suites/icon/maskable-512.png',
+      '/ulap-suites/splash/1290x2796',
+      '/ulap-suites/og',
+    ]) {
+      const response = await request.get(`${STOREFRONT_ORIGIN}${path}`);
+      expect(response.ok(), path).toBe(true);
+      expect(response.headers()['content-type']).toContain('image/png');
+    }
+  });
+
+  test('a guest shares the page with a link and a QR code; the owner shares from Home', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${STOREFRONT_ORIGIN}/ulap-suites`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /share/i }).first().click();
+    const sheet = page.getByRole('dialog', { name: 'Share Ulap Suites' });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole('button', { name: 'Save QR picture' })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: /Copy link/ })).toBeVisible();
+
+    await page.goto(`${DASHBOARD_ORIGIN}/home`, { waitUntil: 'networkidle' });
+    await expect(page.getByRole('heading', { name: 'Your page' })).toBeVisible();
+    await page.getByRole('button', { name: 'Share your page' }).click();
+    await page.getByText('Print a QR poster').click();
+    await expect(page.getByText('Scan to book direct')).toBeVisible();
+  });
+});

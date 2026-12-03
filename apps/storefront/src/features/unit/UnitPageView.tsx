@@ -8,6 +8,7 @@ import type {
 import { Badge } from '@smartapp/ui/components/badge';
 import { InfoList } from '@smartapp/ui/compositions/info-list';
 import { ArrowLeftIcon, ExternalLinkIcon, ListChecksIcon, StarIcon } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 
 import { HeroGallery } from '../property/components/HeroGallery';
@@ -25,6 +26,7 @@ import { withStay, type StaySearch } from '../stay/stay-search';
 import { UnitAmenities } from './UnitAmenities';
 import { UnitBookingCard } from './UnitBookingCard';
 import { UnitMonthlyCard } from './UnitMonthlyCard';
+import { UnitShareButton } from './UnitShareButton';
 import type { QuoteProblem } from './unit-rules';
 
 export interface UnitPageViewProps {
@@ -93,7 +95,24 @@ export function UnitPageView({
       />
     ) : null;
 
-  if (slot === 'bar') return booking;
+  const offlineNote = (
+    <p
+      data-offline-only
+      className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground"
+    >
+      You&apos;re offline. Prices and dates show again when you&apos;re back.
+    </p>
+  );
+
+  // PA-06: a saved copy never shows dates, prices or Reserve.
+  if (slot === 'bar') {
+    return (
+      <>
+        <div data-online-only>{booking}</div>
+        {offlineNote}
+      </>
+    );
+  }
 
   const photos = unitView.photos.map((photo) => ({
     fileId: photo.file_id,
@@ -148,7 +167,10 @@ export function UnitPageView({
               </Badge>
             ) : null}
           </div>
-          <h1 className="font-heading text-3xl font-semibold tracking-tight">{unit.name}</h1>
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="font-heading text-3xl font-semibold tracking-tight">{unit.name}</h1>
+            <UnitShareButton unitName={unit.name} propertyName={property.name} />
+          </div>
           <p className="text-muted-foreground">{unitFactsLine(unit)}</p>
           {googleReviewUrl ? (
             <a
@@ -165,7 +187,8 @@ export function UnitPageView({
         </header>
 
         <aside className="lg:sticky lg:top-24 lg:col-start-2 lg:row-span-6 lg:row-start-1 lg:self-start">
-          {booking}
+          <div data-online-only>{booking}</div>
+          {offlineNote}
         </aside>
 
         {unit.room?.description || unit.description ? (
@@ -259,9 +282,12 @@ export function UnitPageView({
                     className="press flex items-center gap-3 rounded-2xl border border-border bg-card p-3 text-card-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring"
                   >
                     {item.cover ? (
-                      <img
+                      <Image
                         src={item.cover}
                         alt=""
+                        width={64}
+                        height={64}
+                        sizes="64px"
                         className="size-16 shrink-0 rounded-xl object-cover"
                         loading="lazy"
                       />
