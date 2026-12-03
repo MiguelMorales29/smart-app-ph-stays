@@ -119,6 +119,40 @@ export function buildIlawResidencesBrand(today: CalendarDate): BrandBundle {
         endDate: null,
       },
     },
+    // Mock data plan §8c: the most questions a page can show (10), in the draft only.
+    faq: [
+      ...published.faq,
+      {
+        question: 'Is the rent fixed for the whole lease?',
+        answer: 'Yes. Your monthly rent stays the same until your lease ends.',
+      },
+      {
+        question: 'Are water and electricity included?',
+        answer: 'No. Each unit has its own meters, billed by Meralco and Manila Water.',
+      },
+      {
+        question: 'How much is the deposit?',
+        answer:
+          'Two months deposit and one month advance, returned within 30 days after you move out.',
+      },
+      {
+        question: 'Can I see the unit first?',
+        answer: 'Yes. Saturday morning viewings are open; send us a message to book a time.',
+      },
+      { question: 'Is there a curfew?', answer: 'No curfew. The gate guard is on duty all night.' },
+      {
+        question: 'Can I have visitors?',
+        answer: 'Yes, until 10 PM. Overnight guests need a heads-up a day before.',
+      },
+      {
+        question: 'Is there parking?',
+        answer: 'Two slots for motorbikes inside the gate. Cars park on the street.',
+      },
+      {
+        question: 'How do I pay rent?',
+        answer: 'GCash, Maya or bank transfer, due on the 5th of every month.',
+      },
+    ].slice(0, 10),
   };
 
   const studioAmenities = [

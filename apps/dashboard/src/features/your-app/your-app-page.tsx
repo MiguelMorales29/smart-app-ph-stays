@@ -246,7 +246,7 @@ function YourAppEditor({
     () => withDraftMedia(view.preview, editor.draft, sessionMedia),
     // Only the pictures matter here; text changes travel as draft messages.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [view.preview, editor.draft.logo, editor.draft.hero, sessionMedia],
+    [view.preview, editor.draft.logo, editor.draft.hero, editor.draft.look.banners, sessionMedia],
   );
   const logoSrc = previewView.page_media.logo?.url ?? null;
   const panel = selected ? (
@@ -257,6 +257,7 @@ function YourAppEditor({
       view={previewView}
       logoSrc={logoSrc}
       onLogo={(photo) => setSessionMedia((current) => new Map(current).set(photo.file_id, photo))}
+      undo={editor.undo}
     />
   ) : null;
   const preview = (

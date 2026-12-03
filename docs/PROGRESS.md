@@ -70,7 +70,7 @@ Plan: `docs/prompts/P5-guide.md` and `docs/research/phase-5-completion-plan.md`.
 - [x] P5-4 Install, splash, share previews, offline, share kit, privacy
 - [x] P5-5 Your Smart App engine (preview at `/editor/<slug>`, D101)
 - [x] P5-6a Your Smart App look parts (D102)
-- [ ] P5-6b Your Smart App content parts
+- [x] P5-6b Your Smart App content parts (D103)
 - [ ] P5-7 Tests (jsdom 29, component and journey tests) and wrap-up
 - [ ] Gate: Lex installs a property on his iPhone, and edits and publishes the page from the phone
 
