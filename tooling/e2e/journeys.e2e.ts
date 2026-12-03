@@ -711,4 +711,27 @@ test.describe('Your Smart App (P5-5)', () => {
     await sheet.getByRole('button', { name: 'Publish page' }).click();
     await expect(page.getByText('Page published')).toBeVisible();
   });
+
+  test('on a phone: the docked sheet edits the tagline and the dock publishes (P5-7)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${DASHBOARD_ORIGIN}/editor`, { waitUntil: 'networkidle' });
+    const dock = page.locator('[data-slot="bottom-dock"]');
+    await dock.getByText('Style').click();
+    const sheet = page.locator('[data-slot="docked-sheet"]');
+    await expect(sheet.getByText('Logo, colours and tagline')).toBeVisible();
+    await sheet.getByLabel('Tagline', { exact: true }).fill('Coffee and clouds in Tagaytay');
+    await expect(
+      page
+        .frameLocator('iframe[title="Preview of your page"]')
+        .locator('[data-editor-part="style"]'),
+    ).toContainText('Coffee and clouds in Tagaytay');
+    await dock.getByText(/^Publish/).click();
+    await page
+      .getByRole('dialog', { name: 'Publish your page' })
+      .getByRole('button', { name: 'Publish page' })
+      .click();
+    await expect(page.getByText('Page published')).toBeVisible();
+  });
 });

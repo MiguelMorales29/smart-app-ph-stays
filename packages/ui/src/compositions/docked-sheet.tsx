@@ -52,6 +52,8 @@ export function DockedSheet({
       open={open}
       onOpenChange={onOpenChange}
       modal={false}
+      // Taps on the dock or the page never close it; only Close or a swipe does.
+      disablePointerDismissal
       showSwipeHandle
       snapPoints={[...DOCKED_SNAPS]}
       snapToSequentialPoints
