@@ -111,6 +111,8 @@ export function buildBahayBatisBrand(today: CalendarDate): BrandBundle {
   const draft: PropertyPageDraft = {
     ...published,
     tagline: 'Private warm spring villa in Pansol, just for your group',
+    // Mock data plan §8c: one banner in the draft (the live page keeps three).
+    look: { ...published.look, banners: published.look.banners.slice(0, 1) },
     host: {
       ...published.host,
       languages: ['Tagalog', 'English', 'Kapampangan'],

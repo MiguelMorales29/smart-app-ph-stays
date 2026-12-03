@@ -4,7 +4,7 @@ import type { PropertyPageDraft, PropertyView, PublicPagePhoto } from '@smartapp
 export type SessionMedia = ReadonlyMap<string, PublicPagePhoto>;
 
 /**
- * The page view with the draft's pictures (logo, cover and hero photos) looked up again, so the
+ * The page view with the draft's pictures (logo, cover, hero photos and banners) looked up again, so the
  * preview follows a new logo or hero pick at once (P5-6a). Everything else comes from the server.
  */
 export function withDraftMedia(
@@ -14,7 +14,7 @@ export function withDraftMedia(
 ): PropertyView {
   const known = new Map<string, PublicPagePhoto>();
   const media = view.page_media;
-  for (const photo of [media.logo, media.hero_cover, ...media.hero_photos]) {
+  for (const photo of [media.logo, media.hero_cover, ...media.hero_photos, ...media.banners]) {
     if (photo) known.set(photo.file_id, photo);
   }
   for (const photo of view.photos) {
@@ -30,6 +30,10 @@ export function withDraftMedia(
       hero_cover: find(draft.hero.cover),
       hero_photos: draft.hero.photos.flatMap((id) => {
         const photo = find(id);
+        return photo ? [photo] : [];
+      }),
+      banners: draft.look.banners.flatMap((banner) => {
+        const photo = find(banner.photo);
         return photo ? [photo] : [];
       }),
     },

@@ -680,4 +680,35 @@ test.describe('Your Smart App (P5-5)', () => {
     await sheet.getByRole('button', { name: 'Publish page' }).click();
     await expect(page.getByText('Page published')).toBeVisible();
   });
+
+  test('banners and questions: remove with Undo, edit, publish; the preview shows it (P5-6b)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.goto(`${DASHBOARD_ORIGIN}/editor`, { waitUntil: 'networkidle' });
+    const parts = page.locator('[data-slot="parts-list"]');
+    const preview = page.frameLocator('iframe[title="Preview of your page"]');
+
+    await parts.getByText('Promo banners').click();
+    await page.getByRole('button', { name: 'Remove banner 3' }).click();
+    await expect(page.getByRole('region', { name: 'Banner 3' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Undo' }).last().click();
+    await expect(page.getByRole('region', { name: 'Banner 3' })).toBeVisible();
+    await page.locator('#banner-0-title').fill('Rainy season deal');
+    await expect(preview.locator('[data-editor-part="banners"]')).toContainText(
+      'Rainy season deal',
+    );
+
+    await parts.getByText('FAQ').click();
+    await page.locator('#faq-0-q').fill('Do you ask for IDs before we arrive?');
+    await expect(preview.locator('[data-editor-part="faq"]')).toContainText(
+      'Do you ask for IDs before we arrive?',
+    );
+
+    await page.getByRole('button', { name: /^Publish \(\d+\)$/ }).click();
+    const sheet = page.getByRole('dialog', { name: 'Publish your page' });
+    await expect(sheet.getByText('Banner 1 text')).toBeVisible();
+    await sheet.getByRole('button', { name: 'Publish page' }).click();
+    await expect(page.getByText('Page published')).toBeVisible();
+  });
 });
