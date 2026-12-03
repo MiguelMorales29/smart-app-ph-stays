@@ -80,9 +80,14 @@ export function PreviewApp({ today }: { readonly today: CalendarDate }) {
         case 'select-part':
           setSelected(message.part);
           if (message.part) {
-            document
-              .querySelector(`[data-editor-part="${message.part}"]`)
-              ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            // Scroll only this page: scrollIntoView would also scroll the editor around the frame.
+            const target = document.querySelector(`[data-editor-part="${message.part}"]`);
+            if (target) {
+              const rect = target.getBoundingClientRect();
+              const top =
+                window.scrollY + rect.top - Math.max(16, (window.innerHeight - rect.height) / 2);
+              window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+            }
           }
           break;
         case 'hover-part':

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useBlocker } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronLeftIcon, EyeIcon, ListIcon, PaletteIcon, RocketIcon } from 'lucide-react';
@@ -39,6 +39,7 @@ import { PartPanel } from './part-panel';
 import { partName } from './parts';
 import { PartsList, type QuickStartStep } from './parts-list';
 import { PreviewFrame, type PreviewDevice } from './preview-frame';
+import { withDraftMedia, type SessionMedia } from './preview-media';
 import { serverPageFrom, useEditorDraft, type ServerPage } from './use-editor-draft';
 
 function isTyping(target: EventTarget | null): boolean {
@@ -131,6 +132,7 @@ function YourAppEditor({
   const [serverBlocker, setServerBlocker] = useState<PublishBlocker | null>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [wentLive, setWentLive] = useState(false);
+  const [sessionMedia, setSessionMedia] = useState<SessionMedia>(() => new Map());
 
   const blocker = useBlocker({
     shouldBlockFn: () => editor.dirty,
@@ -240,14 +242,28 @@ function YourAppEditor({
       onToggle={toggle}
     />
   );
+  const previewView = useMemo(
+    () => withDraftMedia(view.preview, editor.draft, sessionMedia),
+    // Only the pictures matter here; text changes travel as draft messages.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [view.preview, editor.draft.logo, editor.draft.hero, sessionMedia],
+  );
+  const logoSrc = previewView.page_media.logo?.url ?? null;
   const panel = selected ? (
-    <PartPanel part={selected} draft={editor.draft} update={editor.update} />
+    <PartPanel
+      part={selected}
+      draft={editor.draft}
+      update={editor.update}
+      view={previewView}
+      logoSrc={logoSrc}
+      onLogo={(photo) => setSessionMedia((current) => new Map(current).set(photo.file_id, photo))}
+    />
   ) : null;
   const preview = (
     <PreviewFrame
       slug={slug}
       device={phone ? 'phone' : device}
-      view={view.preview}
+      view={previewView}
       draft={editor.draft}
       selected={selected}
       hovered={hovered}

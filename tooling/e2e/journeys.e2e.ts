@@ -660,4 +660,24 @@ test.describe('Your Smart App (P5-5)', () => {
     await expect(page.getByText('Page published')).toBeVisible();
     await expect(page.getByRole('status').filter({ hasText: /^Live$/ })).toBeVisible();
   });
+
+  test('pick a style made from the logo and a new font, then publish (P5-6a)', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.goto(`${DASHBOARD_ORIGIN}/editor`, { waitUntil: 'networkidle' });
+    const parts = page.locator('[data-slot="parts-list"]');
+    await parts.getByText('Logo, colours and tagline').click();
+    await expect(page.getByText('Styles made from your logo')).toBeVisible();
+    await page.locator('[data-slot="style-cards"]').getByText('Night').click();
+    await expect(page.locator('[data-slot="palette-check"]')).toContainText('Words on buttons');
+
+    await parts.getByText('Fonts').click();
+    await page.getByRole('radio', { name: /Elegant/ }).click();
+    await expect(parts.getByText('Elegant')).toBeVisible();
+
+    await page.getByRole('button', { name: /^Publish \(\d+\)$/ }).click();
+    const sheet = page.getByRole('dialog', { name: 'Publish your page' });
+    await expect(sheet.getByText('Fonts: Elegant')).toBeVisible();
+    await sheet.getByRole('button', { name: 'Publish page' }).click();
+    await expect(page.getByText('Page published')).toBeVisible();
+  });
 });
