@@ -67,7 +67,7 @@ Plan: `docs/prompts/P5-guide.md` and `docs/research/phase-5-completion-plan.md`.
 - [x] P5-2b Property page structure, round 2 (section tabs, desktop booking card, rooms, iPhone install guide)
 - [x] Prompt refresh: P5-guide and P5-3 to P5-7 as Claude build specs, reuse map, mock data plan (D96–D100)
 - [x] P5-3 Unit page and dates first
-- [ ] P5-4 Install, splash, share previews, offline, share kit, privacy
+- [x] P5-4 Install, splash, share previews, offline, share kit, privacy
 - [ ] P5-5 Your Smart App engine
 - [ ] P5-6a Your Smart App look parts
 - [ ] P5-6b Your Smart App content parts

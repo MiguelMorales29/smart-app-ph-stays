@@ -8,7 +8,6 @@ import {
   PropertyErrorView,
   PropertyLoadingSkeleton,
 } from '@/features/property/components/PropertyStateView';
-import { normalizeMediaSrc } from '@/features/property/media-src';
 import { unitFactsLine } from '@/features/property/property-rules';
 import { hasStayDates, parseStaySearch } from '@/features/stay/stay-search';
 import { UnitPageView } from '@/features/unit/UnitPageView';
@@ -40,11 +39,16 @@ export async function generateMetadata({ params, searchParams }: UnitPageProps):
   const loaded = await loadUnit(slug, unit, search);
   if (loaded.kind !== 'ok') return {};
   const { unitView } = loaded;
-  const cover = unitView.photos[0];
+  const title = `${unitView.unit.name} · ${unitView.property.name}`;
+  const description = `${unitFactsLine(unitView.unit)} in ${unitView.property.city}. Book direct with ${unitView.property.name}.`;
   return {
-    title: `${unitView.unit.name} · ${unitView.property.name}`,
-    description: `${unitFactsLine(unitView.unit)} in ${unitView.property.city}. Book direct with ${unitView.property.name}.`,
-    ...(cover ? { openGraph: { images: [{ url: normalizeMediaSrc(cover.url) }] } } : {}),
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      images: [{ url: `/${slug}/units/${unit}/og`, width: 1200, height: 630 }],
+    },
   };
 }
 

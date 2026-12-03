@@ -75,7 +75,8 @@ What this system uses, with exact versions. The food app's versions were checked
 | Tailwind CSS | 4.3.3 | storefront, dashboard, `packages/ui` | Styling |
 | @tailwindcss/vite | 4.3.3 | dashboard | Tailwind plugin for Vite |
 | @vitejs/plugin-react | 6.1.2 | dashboard | React plugin for Vite |
-| Serwist | 9.5.13 (with `@serwist/turbopack` 9.5.13) | storefront | Service worker, offline shell, push |
+| Serwist | 9.5.15 (`serwist` and `@serwist/turbopack` 9.5.15, MIT; installed in P5-4) | storefront | Service worker, offline shell, update bar; push comes later |
+| esbuild | 0.28.2 (MIT, dev only) | storefront | Bundles the service worker for `@serwist/turbopack` (P5-4) |
 | `@tanstack/react-router` | 1.170.46 | dashboard (`MIT`) | Code-based routes (no router plugin) |
 | TanStack Query | 5.104.1 | dashboard, storefront | Server state and cache |
 | NestJS core | 12.1.2 (Express) | `apps/api` | API tier |

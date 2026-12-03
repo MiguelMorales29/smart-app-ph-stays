@@ -278,7 +278,7 @@ export function UnitsSection({
       </div>
 
       {search.checkIn && search.checkOut ? (
-        <div className="flex flex-wrap items-center gap-2">
+        <div data-online-only className="flex flex-wrap items-center gap-2">
           <Link
             href={`?${new URLSearchParams({ ...Object.fromEntries(params.entries()), dates: 'open' }).toString()}`}
             scroll={false}
@@ -395,7 +395,18 @@ export function UnitsSection({
   );
 }
 
-function CardPrice({
+function CardPrice(props: {
+  readonly card: UnitDisplayCard;
+  readonly status: ReturnType<typeof cardDateStatus>;
+}) {
+  return (
+    <div data-online-only>
+      <CardPriceText {...props} />
+    </div>
+  );
+}
+
+function CardPriceText({
   card,
   status,
 }: {

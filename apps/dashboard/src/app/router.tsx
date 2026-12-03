@@ -111,6 +111,13 @@ const editorRoute = createRoute({
   ),
 });
 
+const sharePosterRoute = createRoute({
+  getParentRoute: () => focusLayoutRoute,
+  path: '/share/poster',
+  staticData: { page: { title: 'QR poster' } },
+  component: lazyRouteComponent(() => import('@/features/share/qr-poster-page'), 'QrPosterPage'),
+});
+
 // App frame routes (/home .. /settings/*)
 const appLayoutRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -404,7 +411,7 @@ const devOnlyKitRoutes =
 const routeTree = rootRoute.addChildren([
   rootIndexRoute,
   authLayoutRoute.addChildren([signupRoute, loginRoute, forgotPasswordRoute]),
-  focusLayoutRoute.addChildren([onboardingRoute, editorRoute]),
+  focusLayoutRoute.addChildren([onboardingRoute, editorRoute, sharePosterRoute]),
   appLayoutRoute.addChildren([
     homeRoute,
     calendarRoute,

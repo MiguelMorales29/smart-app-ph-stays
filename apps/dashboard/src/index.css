@@ -13,3 +13,24 @@
     font-size: 1rem;
   }
 }
+
+/* OW-20: only the QR poster prints, on one A5 page. */
+@media print {
+  @page {
+    size: A5;
+    margin: 10mm;
+  }
+  body:has(.qr-poster) * {
+    visibility: hidden;
+  }
+  body:has(.qr-poster) .qr-poster,
+  body:has(.qr-poster) .qr-poster * {
+    visibility: visible;
+  }
+  body:has(.qr-poster) .qr-poster {
+    position: fixed;
+    inset: 0;
+    border: 0;
+    box-shadow: none;
+  }
+}

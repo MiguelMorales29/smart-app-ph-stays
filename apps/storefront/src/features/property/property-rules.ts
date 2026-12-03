@@ -870,6 +870,12 @@ export function resolveHighlightAmenities(
 }
 
 /** Town and province only — never the exact street address or barangay (decision E7). */
+/** Google Maps for the area only (A22, E7): `api=1` search for the town and province. */
+export function areaMapUrl(property: Pick<PropertyView['property'], 'city' | 'province'>): string {
+  const query = [property.city, property.province, 'Philippines'].filter(Boolean).join(', ');
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
 export function formatAreaLabel(property: PropertyView['property']): string {
   return `${property.city}, ${property.province}`;
 }

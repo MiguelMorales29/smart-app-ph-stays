@@ -12,6 +12,7 @@ import { NotAllowedState } from '@smartapp/ui/compositions/not-allowed-state';
 import { useDashboard } from '@/app/dashboard-context';
 import { ApprovalBanner } from '@/app/auth/approval-banner';
 import { buildHomeNeedsYouItems } from '@/app/nav-config';
+import { YourPageCard } from './your-page-card';
 import { SetupChecklistCard, useSetupComplete } from './setup-checklist-card';
 
 export function HomePage() {
@@ -67,6 +68,8 @@ export function HomePage() {
       ) : null}
 
       {homeState.kind === 'ready' ? <SetupChecklistCard /> : null}
+
+      {homeState.kind === 'ready' ? <YourPageCard /> : null}
 
       {homeState.kind === 'ready' && needsYouItems.length > 0 ? (
         <RowGroup title="Needs you">

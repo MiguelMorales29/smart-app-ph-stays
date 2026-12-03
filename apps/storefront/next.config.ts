@@ -1,6 +1,8 @@
 import type { NextConfig } from 'next';
 import { PHASE_DEVELOPMENT_SERVER, PHASE_TEST } from 'next/constants.js';
 
+import { withSerwist } from '@serwist/turbopack';
+
 import { resolveStorefrontBuildEnv } from './src/env-config';
 
 export function createStorefrontNextConfig(
@@ -17,7 +19,7 @@ export function createStorefrontNextConfig(
 
   const resolved = resolveStorefrontBuildEnv(rawEnv, { isDevServer });
 
-  return {
+  return withSerwist({
     agentRules: false,
     cacheComponents: true,
     allowedDevOrigins: ['192.168.*.*', '10.*.*.*'],
@@ -32,6 +34,14 @@ export function createStorefrontNextConfig(
           },
         }
       : {}),
+    async headers() {
+      return [
+        {
+          source: '/serwist/:path*',
+          headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }],
+        },
+      ];
+    },
     env: {
       NEXT_PUBLIC_APP_ENV: resolved.APP_ENV,
       NEXT_PUBLIC_DATA_SOURCE: resolved.DATA_SOURCE,
@@ -40,7 +50,7 @@ export function createStorefrontNextConfig(
         ? { NEXT_PUBLIC_API_BASE_URL: resolved.API_BASE_URL }
         : {}),
     },
-  };
+  });
 }
 
 export default createStorefrontNextConfig;
