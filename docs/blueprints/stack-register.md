@@ -57,6 +57,7 @@ What this system uses, with exact versions. The food app's versions were checked
 | ESLint | 10.12.0 | catalog | Lint, including module-wall rules |
 | Prettier | 3.9.10 | catalog | Formatting |
 | Vitest | 5.0.3 | catalog | Unit tests |
+| Testing Library (`@testing-library/react` 16.3.3, `user-event` 14.6.9, `jest-dom` 7.0.1) and jsdom 29.1.1, all MIT | dev only, `packages/ui` and dashboard | Component tests (`*.dom.test.tsx`, `// @vitest-environment jsdom`), installed in P5-7 (D99) |
 | Playwright | 1.65.0 (Apache-2.0, installed) | tooling (catalog) | Chromium visual screenshot tests (`tooling/e2e`) |
 | Supabase CLI | 2.120.0 | catalog | Migrations and types |
 | shadcn | 4.21.4 | dev dependency | Component installer for `packages/ui` and the dashboard |

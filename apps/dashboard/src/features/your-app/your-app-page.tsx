@@ -157,6 +157,8 @@ function YourAppEditor({
   }, [sheet]);
   useEditorKeys(editor.undo, editor.redo, closePanel);
 
+  const openPublish = () => setPublishOpen(true);
+
   const count = editor.changes.length;
   const neverPublished = editor.server.published === null;
   const canPublish =
@@ -228,7 +230,7 @@ function YourAppEditor({
       id: 'publish',
       label: 'Publish your page',
       done: !neverPublished,
-      onClick: () => setPublishOpen(true),
+      onClick: openPublish,
     },
   ];
 
@@ -295,7 +297,7 @@ function YourAppEditor({
         }
         onDiscard={() => setDiscardOpen(true)}
         canPublish={canPublish}
-        onPublish={() => setPublishOpen(true)}
+        onPublish={openPublish}
       />
 
       {phone ? (
@@ -320,8 +322,8 @@ function YourAppEditor({
           >
             {sheet === 'part' ? panel : list}
           </DockedSheet>
-          {/* Above the docked sheet (z-50), so the sheet always sits between the page and the dock. */}
-          <div className="relative z-60">
+          {/* Above the docked sheet (z-50), so it sits between the page and the dock; never above the publish sheet. */}
+          <div className={sheet && !publishOpen ? 'relative z-60' : undefined}>
             <BottomDock
               label="Your Smart App"
               items={[
@@ -355,13 +357,7 @@ function YourAppEditor({
                   id: 'publish',
                   label: count > 0 ? `Publish (${count})` : 'Publish',
                   icon: <RocketIcon />,
-                  link: (
-                    <button
-                      type="button"
-                      disabled={!canPublish}
-                      onClick={() => setPublishOpen(true)}
-                    />
-                  ),
+                  link: <button type="button" disabled={!canPublish} onClick={openPublish} />,
                   active: false,
                 },
               ]}
