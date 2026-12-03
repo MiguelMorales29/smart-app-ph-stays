@@ -100,12 +100,29 @@ export function UnitMonthlyCard({
             : `${months(line.months)} deposit`,
       value: formatPeso(line.amount_centavos),
     })),
-    {
-      id: 'total',
-      label: 'Total to move in',
-      value: formatPeso(cost.total_centavos),
-      highlight: true,
-    },
+    ...(cost.reservation_fee_centavos === null
+      ? [
+          {
+            id: 'total',
+            label: 'Total to move in',
+            value: formatPeso(cost.total_centavos),
+            highlight: true,
+          },
+        ]
+      : [
+          { id: 'total', label: 'Total to move in', value: formatPeso(cost.total_centavos) },
+          {
+            id: 'reservation',
+            label: 'Reservation fee, paid now',
+            value: `−${formatPeso(cost.reservation_fee_centavos)}`,
+          },
+          {
+            id: 'due',
+            label: 'Left to pay at move-in',
+            value: formatPeso(cost.due_at_move_in_centavos),
+            highlight: true,
+          },
+        ]),
   ];
 
   return (
@@ -128,8 +145,8 @@ export function UnitMonthlyCard({
       <InfoList rows={rows} />
       {cost.reservation_fee_centavos !== null ? (
         <p className="text-sm text-muted-foreground tabular">
-          Reservation fee {formatPeso(cost.reservation_fee_centavos)} to hold the unit. Ask the host
-          if it counts toward your move-in payment.
+          Pay the {formatPeso(cost.reservation_fee_centavos)} reservation fee now to hold the unit.
+          It is taken off your move-in total.
         </p>
       ) : null}
       {rentControlApplies(lease.monthly_rent_centavos) ? (
