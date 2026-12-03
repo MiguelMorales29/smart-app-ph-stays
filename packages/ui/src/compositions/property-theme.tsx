@@ -77,6 +77,16 @@ export function propertyThemeVars(
     '--accent-foreground': palette.foreground,
     '--border': palette.tint.border,
     '--input': palette.tint.border,
+    // Dark cards: the platform's light status tints would carry white words, so they are mixed into
+    // the card colour instead (P5-6a, a dark style from the style designer).
+    ...(palette.dark
+      ? {
+          '--success-tint': `color-mix(in oklab, var(--success) 22%, ${palette.property30})`,
+          '--warning-tint': `color-mix(in oklab, var(--warning) 22%, ${palette.property30})`,
+          '--info-tint': `color-mix(in oklab, var(--info) 22%, ${palette.property30})`,
+          '--danger-tint': `color-mix(in oklab, var(--destructive) 22%, ${palette.property30})`,
+        }
+      : {}),
   };
 }
 

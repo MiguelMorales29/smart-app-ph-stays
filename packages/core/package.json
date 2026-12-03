@@ -8,6 +8,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./style-designer": {
+      "types": "./dist/theme/style-designer.d.ts",
+      "import": "./dist/theme/style-designer.js"
     }
   },
   "scripts": {
@@ -17,6 +21,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@material/material-color-utilities": "0.4.0",
     "zod": "catalog:"
   },
   "devDependencies": {

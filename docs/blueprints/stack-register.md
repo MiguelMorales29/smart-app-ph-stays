@@ -111,7 +111,7 @@ These are the families the food app installed. Each one is confirmed again befor
 | Celebration | canvas-confetti 1.9.4 | Booking confirmed (optional) |
 | QR codes | qrcode 1.5.4 | Check-in and share |
 | Avatars | @dicebear/core and adventurer 9.4.3 | Default avatars |
-| Colour | @material/material-color-utilities 0.4.0 | Palette generation |
+| Colour | @material/material-color-utilities 0.4.0 (Apache-2.0; installed in P5-6a, `@smartapp/core/style-designer` only) | The style designer: logo colours and 8 page styles; never loaded by the storefront |
 | Animation utilities | tw-animate-css 1.4.0 | Tailwind animation classes |
 | Checkbox group | @diceui/checkbox-group 1.0.0 | Multi-select |
 
