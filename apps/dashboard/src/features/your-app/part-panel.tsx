@@ -55,10 +55,18 @@ export function PartPanel(props: PartPanelProps) {
 }
 
 function PanelFor({ part, draft, update, view, logoSrc, onLogo, undo }: PartPanelProps) {
-  const shared = { draft, update, view, undo };
+  const shared = { draft, update, view, undo, onMedia: onLogo };
   switch (part) {
     case 'style':
-      return <StylePanel draft={draft} update={update} logoSrc={logoSrc} onLogo={onLogo} />;
+      return (
+        <StylePanel
+          draft={draft}
+          update={update}
+          logoSrc={logoSrc}
+          onLogo={onLogo}
+          propertyName={view.property.name}
+        />
+      );
     case 'fonts':
       return <FontsPanel draft={draft} update={update} propertyName={view.property.name} />;
     case 'install':

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
 
 import { expect, test } from '@playwright/test';
@@ -737,5 +738,45 @@ test.describe('Your Smart App (P5-5)', () => {
       .getByRole('button', { name: 'Publish page' })
       .click();
     await expect(page.getByText('Page published')).toBeVisible();
+  });
+
+  test('crop a new logo, see it in its 4 places, upload a 16:9 banner photo (P5 extras)', async ({
+    page,
+  }) => {
+    const media = (name: string) =>
+      fileURLToPath(
+        new URL(`../../apps/storefront/public/demo-media/ulap-suites/${name}`, import.meta.url),
+      );
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.goto(`${DASHBOARD_ORIGIN}/editor`, { waitUntil: 'networkidle' });
+    const parts = page.locator('[data-slot="parts-list"]');
+    const preview = page.frameLocator('iframe[title="Preview of your page"]');
+
+    await parts.getByText('Logo, colours and tagline').click();
+    await page.getByLabel('Logo file').setInputFiles(media('banners/hero-1-800.webp'));
+    const logoSheet = page.getByRole('dialog', { name: 'Fit your logo' });
+    await expect(logoSheet).toBeVisible();
+    await logoSheet.getByRole('button', { name: 'Use this crop' }).click();
+    await expect(logoSheet).toBeHidden();
+    const places = page.locator('[data-slot="logo-places"]');
+    await expect(places.getByText('Home-screen icon')).toBeVisible();
+    await expect(places.getByText('Shared link')).toBeVisible();
+    await expect(places.locator('img').first()).toHaveAttribute('src', /^data:image\/png/);
+
+    await parts.getByText('Promo banners').click();
+    const chooser = page.waitForEvent('filechooser');
+    await page
+      .getByRole('region', { name: 'Banner 1' })
+      .getByRole('button', { name: 'Upload' })
+      .click();
+    await (await chooser).setFiles(media('banners/hero-1-1376.webp'));
+    const bannerSheet = page.getByRole('dialog', { name: 'Fit your banner photo' });
+    await expect(bannerSheet).toBeVisible();
+    await bannerSheet.getByRole('button', { name: 'Use this photo' }).click();
+    await expect(bannerSheet).toBeHidden();
+    // The preview shows the new photo at once, from this session's copy.
+    await expect(
+      preview.locator('[data-editor-part="banners"] img[src^="data:image"]').first(),
+    ).toBeAttached();
   });
 });
