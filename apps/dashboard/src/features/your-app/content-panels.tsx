@@ -1,12 +1,24 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { compressImage } from '@smartapp/data/compress-image';
+import type { CropperAreaData } from '@smartapp/ui/components/cropper';
+import { PhotoCropSheet } from '@smartapp/ui/compositions/photo-crop-sheet';
+import { useUploadPhotoMutation } from '@/data/photos/upload';
 import { Link } from '@tanstack/react-router';
-import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ImagePlusIcon,
+  Loader2Icon,
+  PlusIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import {
   CANCELLATION_PRESET_COPY,
   calendarDateSchema,
   type EditorPart,
   type PropertyPageDraft,
   type PropertyView,
+  type PublicPagePhoto,
 } from '@smartapp/core';
 import { Button } from '@smartapp/ui/components/button';
 import { Input } from '@smartapp/ui/components/input';
@@ -30,6 +42,8 @@ export interface ContentPanelProps {
   readonly view: PropertyView;
   /** Undo the last change (the remove toasts offer it). */
   readonly undo: () => void;
+  /** A picture added in this session (a new banner photo), so the preview shows it at once. */
+  readonly onMedia: (photo: PublicPagePhoto) => void;
 }
 
 function move<T>(list: readonly T[], from: number, to: number): T[] {
@@ -134,10 +148,83 @@ function TextField({
 }
 
 const BANNER_MAX = 3;
+const BANNER_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/webp'];
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () =>
+      typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('read'));
+    reader.onerror = () => reject(new Error('read'));
+    reader.readAsDataURL(blob);
+  });
+}
 
 /** Promo banners (P5-6b): up to 3 photos with a title, a line, a description and one button. */
-export function BannersPanel({ draft, update, view, undo }: ContentPanelProps) {
+export function BannersPanel({ draft, update, view, undo, onMedia }: ContentPanelProps) {
   const banners = draft.look.banners;
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploadFor, setUploadFor] = useState<number | null>(null);
+  const [busyIndex, setBusyIndex] = useState<number | null>(null);
+  const [cropTarget, setCropTarget] = useState<{
+    readonly index: number;
+    readonly file: File;
+    readonly src: string;
+  } | null>(null);
+  const { mutateAsync: upload } = useUploadPhotoMutation();
+  // Photos uploaded here this session, shown first in every banner's strip.
+  const [uploaded, setUploaded] = useState<{ readonly file_id: string; readonly url: string }[]>(
+    [],
+  );
+
+  const pickFile = (index: number) => {
+    setUploadFor(index);
+    fileRef.current?.click();
+  };
+  const onFile = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || uploadFor === null) return;
+    if (!BANNER_TYPES.includes(file.type)) {
+      notify.error('Use a JPEG, PNG or WebP photo.');
+      return;
+    }
+    setCropTarget({ index: uploadFor, file, src: URL.createObjectURL(file) });
+  };
+  const closeCrop = () => {
+    if (cropTarget) URL.revokeObjectURL(cropTarget.src);
+    setCropTarget(null);
+  };
+  // A new banner photo is framed at 16:9 (the banner's shape), shrunk on the device, then saved as
+  // a property photo. The preview shows it at once from this session's copy.
+  const useCrop = async (area: CropperAreaData) => {
+    if (!cropTarget) return;
+    const { index, file } = cropTarget;
+    closeCrop();
+    setBusyIndex(index);
+    try {
+      const shrunk = await compressImage(file, { crop: area, maxSide: 1600 });
+      const name = `${file.name.replace(/\.[^.]+$/, '') || 'banner'}.webp`;
+      const uploaded = await upload({
+        file: shrunk.blob,
+        filename: name,
+        purpose: 'property_photo',
+        width: shrunk.width,
+        height: shrunk.height,
+      });
+      // A new photo needs its own description; the old one described the old photo.
+      const alt = 'Promo banner photo';
+      const url = await blobToDataUrl(shrunk.blob);
+      onMedia({ file_id: uploaded.fileId, url, alt });
+      setUploaded((current) => [{ file_id: uploaded.fileId, url }, ...current]);
+      patch(index, { photo: uploaded.fileId, alt }, 'photo');
+    } catch {
+      notify.error("Couldn't add the photo. Check your connection and try again.");
+    } finally {
+      setBusyIndex(null);
+    }
+  };
+
   const setBanners = (next: Banner[], key: string) =>
     update((d) => ({ ...d, look: { ...d.look, banners: next } }), key);
   const patch = (index: number, change: Partial<Banner>, key: string) =>
@@ -181,6 +268,35 @@ export function BannersPanel({ draft, update, view, undo }: ContentPanelProps) {
             role="radiogroup"
             aria-label={`Banner ${index + 1} photo`}
           >
+            <button
+              type="button"
+              onClick={() => pickFile(index)}
+              disabled={busyIndex !== null}
+              className="press flex aspect-video w-24 shrink-0 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-border text-xs text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              {busyIndex === index ? (
+                <Loader2Icon aria-hidden="true" className="size-4 animate-spin" />
+              ) : (
+                <ImagePlusIcon aria-hidden="true" className="size-4" />
+              )}
+              Upload
+            </button>
+            {uploaded.map((photo) => (
+              <button
+                key={photo.file_id}
+                type="button"
+                role="radio"
+                aria-checked={photo.file_id === banner.photo}
+                aria-label="Your uploaded photo"
+                onClick={() => patch(index, { photo: photo.file_id }, 'photo')}
+                className={cn(
+                  'press aspect-video w-24 shrink-0 overflow-hidden rounded-lg border-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                  photo.file_id === banner.photo ? 'border-primary' : 'border-transparent',
+                )}
+              >
+                <img src={photo.url} alt="" className="size-full object-cover" />
+              </button>
+            ))}
             {view.photos.slice(0, 12).map((photo) => (
               <button
                 key={photo.id}
@@ -250,6 +366,28 @@ export function BannersPanel({ draft, update, view, undo }: ContentPanelProps) {
           </div>
         </section>
       ))}
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        className="sr-only"
+        tabIndex={-1}
+        aria-label="Banner photo file"
+        onChange={onFile}
+      />
+      <PhotoCropSheet
+        open={cropTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) closeCrop();
+        }}
+        src={cropTarget?.src ?? null}
+        title="Fit your banner photo"
+        description="Banners are wide (16:9). Drag to move; pinch or use the buttons to zoom."
+        aspectRatio={16 / 9}
+        primaryAction="crop"
+        confirmLabel="Use this photo"
+        onConfirm={useCrop}
+      />
       {banners.length < BANNER_MAX && firstPhoto ? (
         <Button
           variant="outline"
