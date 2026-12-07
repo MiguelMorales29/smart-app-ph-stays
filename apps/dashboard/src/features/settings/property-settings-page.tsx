@@ -60,18 +60,21 @@ function LinkField({
   placeholder,
   maxLength,
   hint,
+  number = false,
   onChange,
 }: {
   readonly id: string;
   readonly label: string;
   readonly icon: ReactNode;
+  /** A phone number (Viber, WhatsApp) instead of a web link: number keypad, no Open button. */
+  readonly number?: boolean;
   readonly value: string;
   readonly placeholder?: string;
   readonly maxLength: number;
   readonly hint?: string;
   readonly onChange: (value: string) => void;
 }) {
-  const href = linkHref(value);
+  const href = number ? null : linkHref(value);
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -79,8 +82,8 @@ function LinkField({
         <InputGroupAddon aria-hidden="true">{icon}</InputGroupAddon>
         <InputGroupInput
           id={id}
-          type="text"
-          inputMode="url"
+          type={number ? 'tel' : 'text'}
+          inputMode={number ? 'tel' : 'url'}
           autoCapitalize="none"
           spellCheck={false}
           {...(placeholder ? { placeholder } : {})}
@@ -123,6 +126,10 @@ interface PropertyDraft {
   readonly phone: string;
   readonly messenger: string;
   readonly facebook: string;
+  readonly instagram: string;
+  readonly tiktok: string;
+  readonly viber: string;
+  readonly whatsapp: string;
   readonly reviewUrl: string;
   readonly addressLine: string;
   readonly barangay: string;
@@ -140,6 +147,10 @@ function draftFrom(view: OwnerPropertyView): PropertyDraft {
     phone: property.contact.phone ?? '',
     messenger: property.contact.messenger ?? '',
     facebook: property.contact.facebook ?? '',
+    instagram: property.contact.instagram ?? '',
+    tiktok: property.contact.tiktok ?? '',
+    viber: property.contact.viber ?? '',
+    whatsapp: property.contact.whatsapp ?? '',
     reviewUrl: property.contact.google_review_url ?? '',
     addressLine: property.address_line,
     barangay: property.barangay ?? '',
@@ -219,6 +230,10 @@ function PropertyForm({ view }: { readonly view: OwnerPropertyView }) {
       phone: orNull(draft.phone),
       messenger: orNull(draft.messenger),
       facebook: orNull(draft.facebook),
+      instagram: orNull(draft.instagram),
+      tiktok: orNull(draft.tiktok),
+      viber: orNull(draft.viber),
+      whatsapp: orNull(draft.whatsapp),
       google_review_url: orNull(draft.reviewUrl),
     };
     const detailsChanged = !same({ ...draft, amenityIds: [] }, { ...saved, amenityIds: [] });
@@ -340,6 +355,44 @@ function PropertyForm({ view }: { readonly view: OwnerPropertyView }) {
           value={draft.facebook}
           maxLength={200}
           onChange={(facebook) => set({ facebook })}
+        />
+        <LinkField
+          id="prop-viber"
+          label="Viber number"
+          icon={<BrandIcon brand="viber" tile={false} size="sm" />}
+          placeholder="0917 123 4567"
+          value={draft.viber}
+          maxLength={80}
+          number
+          onChange={(viber) => set({ viber })}
+        />
+        <LinkField
+          id="prop-whatsapp"
+          label="WhatsApp number"
+          icon={<BrandIcon brand="whatsapp" tile={false} size="sm" />}
+          placeholder="0917 123 4567"
+          value={draft.whatsapp}
+          maxLength={80}
+          number
+          onChange={(whatsapp) => set({ whatsapp })}
+        />
+        <LinkField
+          id="prop-instagram"
+          label="Instagram"
+          icon={<BrandIcon brand="instagram" tile={false} size="sm" />}
+          placeholder="instagram.com/yourplace"
+          value={draft.instagram}
+          maxLength={200}
+          onChange={(instagram) => set({ instagram })}
+        />
+        <LinkField
+          id="prop-tiktok"
+          label="TikTok"
+          icon={<BrandIcon brand="tiktok" tile={false} size="sm" className="text-foreground" />}
+          placeholder="tiktok.com/@yourplace"
+          value={draft.tiktok}
+          maxLength={200}
+          onChange={(tiktok) => set({ tiktok })}
         />
         <LinkField
           id="prop-review"

@@ -383,13 +383,14 @@ test.describe('Owner journeys (FIX-1 J)', () => {
     // Navigate away and back, reopen the same payment method, and confirm the QR image survives.
     await page
       .locator('main')
-      .getByRole('link', { name: /Account/i })
+      .getByRole('link', { name: /Account/i, disabled: false })
       .first()
       .click();
     await expect(page).toHaveURL(/\/settings\/account/);
     await page
       .locator('main')
-      .getByRole('link', { name: /Payments/i })
+      // Not the breadcrumb: right after the route changes it can still read "Payments" (disabled).
+      .getByRole('link', { name: /Payments/i, disabled: false })
       .first()
       .click();
     await expect(page).toHaveURL(/\/settings\/payments/);
@@ -778,5 +779,38 @@ test.describe('Your Smart App (P5-5)', () => {
     await expect(
       preview.locator('[data-editor-part="banners"] img[src^="data:image"]').first(),
     ).toBeAttached();
+  });
+});
+
+test.describe('Brand logos (R-5a)', () => {
+  test('the same logos show on the guest page, in contact settings and in the payment picker (D107)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${STOREFRONT_ORIGIN}/ulap-suites?clock=golden`, { waitUntil: 'networkidle' });
+    const location = page.locator('#location');
+    for (const brand of ['google_maps', 'messenger', 'facebook', 'instagram', 'viber', 'google']) {
+      await expect(location.locator(`[data-brand="${brand}"]`).first()).toBeAttached();
+    }
+
+    await page.goto(`${DASHBOARD_ORIGIN}/settings/property?clock=golden`, {
+      waitUntil: 'networkidle',
+    });
+    const whatsapp = page.getByLabel('WhatsApp number');
+    await whatsapp.fill('0917 123 4567');
+    await expect(page.locator('[data-brand="whatsapp"]')).toBeVisible();
+    await expect(page.getByLabel('Viber number')).toHaveValue('+639170000101');
+    await expect(page.locator('#prop-instagram')).toHaveValue(/instagram\.com/);
+
+    await page.goto(`${DASHBOARD_ORIGIN}/settings/payments?clock=golden`, {
+      waitUntil: 'networkidle',
+    });
+    await page.getByRole('button', { name: 'Add a way to pay' }).first().click();
+    const picker = page.getByRole('radiogroup', { name: 'Type' });
+    for (const brand of ['gcash', 'maya', 'bank', 'qr_ph']) {
+      await expect(picker.locator(`[data-brand="${brand}"]`)).toBeVisible();
+    }
+    await picker.getByText('Maya', { exact: true }).click();
+    await expect(page.getByLabel('Maya number')).toBeVisible();
   });
 });

@@ -3,7 +3,7 @@
 import { Button } from '@smartapp/ui/components/button';
 import { BrandLockup } from '@smartapp/ui/compositions/brand-lockup';
 import { HeartToggle } from '@smartapp/ui/compositions/heart-toggle';
-import { MessengerIcon } from '@smartapp/ui/compositions/messenger-icon';
+import { BrandIcon } from '@smartapp/ui/compositions/brand-icon';
 import { StatusAvatar } from '@smartapp/ui/compositions/status-avatar';
 import { confettiBurst, confettiSideCannons } from '@smartapp/ui/lib/celebration';
 import { PartyPopperIcon, SparklesIcon } from 'lucide-react';
@@ -95,11 +95,11 @@ export function StorefrontKitUi1Section({
 
         <div className="space-y-3 rounded-xl border border-border bg-card p-4">
           <p className="text-xs font-medium text-muted-foreground">
-            MessengerIcon &amp; celebration effects
+            Brand marks &amp; celebration effects
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="outline" className="min-h-11 gap-2">
-              <MessengerIcon className="size-4" />
+              <BrandIcon brand="messenger" tile={false} size="sm" />
               Message on Messenger
             </Button>
             <Button

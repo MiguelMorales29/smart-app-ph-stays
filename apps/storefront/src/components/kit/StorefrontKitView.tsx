@@ -369,8 +369,8 @@ export async function StorefrontKitView({
 
             <KitSection
               title="Guest reactions, status rings & brand marks (UI-1)"
-              useFor="HeartToggle for saved stays, StatusAvatar for open/busy/paused property logos, BrandLockup for platform branding, MessengerIcon for Messenger buttons, and theme-coloured celebration effects."
-              dont="Use MessengerIcon outside Messenger buttons or fire celebrations under reduced motion."
+              useFor="HeartToggle for saved stays, StatusAvatar for open/busy/paused property logos, BrandLockup for platform branding, BrandIcon for contact and payment logos, and theme-coloured celebration effects."
+              dont="Recolour or redraw a brand logo, or fire celebrations under reduced motion."
             >
               <StorefrontKitUi1Section
                 propertyName={activeLook.propertyView.property.name}

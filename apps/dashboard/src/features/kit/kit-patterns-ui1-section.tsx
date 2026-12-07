@@ -1,6 +1,6 @@
 import { Badge } from '@smartapp/ui/components/badge';
 import { Button } from '@smartapp/ui/components/button';
-import { BrandIcon } from '@smartapp/ui/compositions/brand-icon';
+import { BRAND_NAME, BrandIcon, type Brand } from '@smartapp/ui/compositions/brand-icon';
 import { CopyButton } from '@smartapp/ui/compositions/copy-button';
 import { CountUp } from '@smartapp/ui/compositions/count-up';
 import { DrawnCheckIcon } from '@smartapp/ui/compositions/drawn-check';
@@ -20,6 +20,23 @@ import {
 import { useState } from 'react';
 
 import { DualSurfaceShowcase } from './kit-base-tab';
+
+const KIT_BRANDS: readonly Brand[] = [
+  'messenger',
+  'facebook',
+  'viber',
+  'whatsapp',
+  'instagram',
+  'tiktok',
+  'google',
+  'google_maps',
+  'gcash',
+  'maya',
+  'bank',
+  'qr_ph',
+  'phone',
+  'sms',
+];
 
 function ResponsiveSheetDemo() {
   const [open, setOpen] = useState(false);
@@ -223,19 +240,17 @@ export function KitPatternsUi1Section() {
 
       <DualSurfaceShowcase
         title="StatusAvatar & BrandIcon"
-        source="R-4 compositions (D94): shadcn Avatar on Base UI; simple-icons marks (CC0)"
-        useFor="A property or person with an open, busy or paused dot; Messenger, Facebook and Google marks next to their links; GCash, Maya and bank tiles in Payments."
+        source="R-4, R-5a (D94, D107): shadcn Avatar on Base UI; brand files from Lex and simple-icons (CC0)"
+        useFor="A property or person with an open, busy or paused dot; every contact and payment logo, in dashboard inputs and on the guest page (one shared set)."
         dont="Recolour or redraw a brand mark; show a status dot without its word somewhere."
         render={() => (
           <div className="flex flex-wrap items-center gap-4">
             <StatusAvatar name="Ulap Suites" status="open" size="lg" shape="rounded" />
             <StatusAvatar name="Ulap Suites" status="busy" size="lg" shape="rounded" />
             <StatusAvatar name="Ulap Suites" status="paused" size="lg" shape="rounded" />
-            <BrandIcon brand="messenger" label="Messenger" />
-            <BrandIcon brand="facebook" label="Facebook" />
-            <BrandIcon brand="google" label="Google" />
-            <BrandIcon brand="gcash" label="GCash" />
-            <BrandIcon brand="bank" label="Bank" />
+            {KIT_BRANDS.map((brand) => (
+              <BrandIcon key={brand} brand={brand} label={BRAND_NAME[brand]} />
+            ))}
           </div>
         )}
       />
