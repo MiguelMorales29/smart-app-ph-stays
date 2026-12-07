@@ -22,6 +22,7 @@ import {
   resolvePrimaryCtaTarget,
   resolvePropertyNavItems,
   resolvePropertySections,
+  toIntlMobileDigits,
 } from './property-rules';
 
 async function loadDemoProperty(slug: string, pack: 'marketing' | 'qa' = 'marketing') {
@@ -302,6 +303,18 @@ describe('property-rules', () => {
     const withSms = resolveContactLinks(baseContact, { includeSms: true });
     expect(withSms.map((l) => l.label)).toEqual(['Call', 'Text (SMS)', 'Messenger', 'Viber']);
     expect(withSms[1]?.href).toBe('sms:+639170000101');
+
+    // R-5a: Viber and WhatsApp need the country code, however the owner typed the number.
+    expect(toIntlMobileDigits('0917 123 4567')).toBe('639171234567');
+    expect(toIntlMobileDigits('917-123-4567')).toBe('639171234567');
+    expect(toIntlMobileDigits('+63 917 123 4567')).toBe('639171234567');
+    const local = resolveContactLinks({
+      ...baseContact,
+      viber: '0917 123 4567',
+      whatsapp: '0917 123 4567',
+    });
+    expect(local.find((l) => l.kind === 'viber')?.href).toBe('viber://chat?number=%2B639171234567');
+    expect(local.find((l) => l.kind === 'whatsapp')?.href).toBe('https://wa.me/639171234567');
   });
 
   it('points Check dates to the single unit or #units for multiple units', async () => {

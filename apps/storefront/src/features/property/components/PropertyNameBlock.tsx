@@ -1,7 +1,8 @@
 'use client';
 
 import { Button } from '@smartapp/ui/components/button';
-import { BadgeCheckIcon, ExternalLinkIcon, MapPinIcon, Share2Icon, StarIcon } from 'lucide-react';
+import { BrandIcon } from '@smartapp/ui/compositions/brand-icon';
+import { BadgeCheckIcon, ExternalLinkIcon, MapPinIcon, Share2Icon } from 'lucide-react';
 import { useState } from 'react';
 
 import type { StartingPrice } from '../property-rules';
@@ -66,7 +67,7 @@ export function PropertyNameBlock({
             rel="noopener noreferrer"
             className="inline-flex min-h-9 items-center gap-1.5 text-sm font-medium text-[var(--page-link,var(--property-10-text))] underline underline-offset-4 outline-none hover:opacity-80 focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <StarIcon aria-hidden="true" className="size-3.5" />
+            <BrandIcon brand="google" tile={false} size="xs" />
             <span>See reviews on Google</span>
             <ExternalLinkIcon aria-hidden="true" className="size-3" />
           </a>

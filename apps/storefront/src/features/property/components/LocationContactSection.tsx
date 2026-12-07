@@ -1,30 +1,12 @@
 import type { PropertyView } from '@smartapp/core';
 import { Button } from '@smartapp/ui/components/button';
-import {
-  ExternalLinkIcon,
-  GlobeIcon,
-  MapIcon,
-  MapPinIcon,
-  MessageCircleIcon,
-  PhoneIcon,
-  StarIcon,
-} from 'lucide-react';
+import { ExternalLinkIcon, MapPinIcon } from 'lucide-react';
 
+import { BrandIcon } from '@smartapp/ui/compositions/brand-icon';
 import { InfoList } from '@smartapp/ui/compositions/info-list';
 
 import { GUEST_ROW_ICON } from '../policy-rows';
-import {
-  areaMapUrl,
-  formatAreaLabel,
-  resolveContactLinks,
-  type PropertyContactLink,
-} from '../property-rules';
-
-function contactIcon(kind: PropertyContactLink['kind']) {
-  if (kind === 'phone') return PhoneIcon;
-  if (kind === 'messenger' || kind === 'viber' || kind === 'whatsapp') return MessageCircleIcon;
-  return GlobeIcon;
-}
+import { areaMapUrl, formatAreaLabel, resolveContactLinks } from '../property-rules';
 
 export interface LocationContactSectionProps {
   readonly property: PropertyView['property'];
@@ -62,7 +44,7 @@ export function LocationContactSection({ property }: LocationContactSectionProps
             {
               // A22: the area on Google Maps (never the exact pin before payment, E7).
               id: 'map',
-              icon: <MapIcon aria-hidden="true" className={GUEST_ROW_ICON} />,
+              icon: <BrandIcon brand="google_maps" tile={false} size="sm" />,
               label: 'Open the area in Google Maps',
               href: areaMapUrl(property),
               external: true,
@@ -78,7 +60,6 @@ export function LocationContactSection({ property }: LocationContactSectionProps
         {contactLinks.length > 0 ? (
           <div className="flex flex-wrap gap-2 border-t border-border pt-4">
             {contactLinks.map((item) => {
-              const Icon = contactIcon(item.kind);
               return (
                 <Button
                   key={item.kind}
@@ -93,7 +74,7 @@ export function LocationContactSection({ property }: LocationContactSectionProps
                   }
                   className="min-h-12 gap-2 px-4"
                 >
-                  <Icon aria-hidden="true" className="size-4" />
+                  <BrandIcon brand={item.kind} tile={false} size="sm" className="text-foreground" />
                   <span>{item.label}</span>
                   {item.external ? (
                     <ExternalLinkIcon aria-hidden="true" className="size-3.5 opacity-70" />
@@ -112,7 +93,7 @@ export function LocationContactSection({ property }: LocationContactSectionProps
               rel="noopener noreferrer"
               className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[var(--card-link,var(--property-10-text))] underline underline-offset-4 hover:opacity-80"
             >
-              <StarIcon aria-hidden="true" className="size-4" />
+              <BrandIcon brand="google" tile={false} size="sm" />
               <span>See reviews on Google</span>
               <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
             </a>

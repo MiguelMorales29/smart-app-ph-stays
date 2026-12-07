@@ -1,12 +1,19 @@
-# Payment brand marks
+# Brand logo files
 
-`BrandIcon` (packages/ui/src/compositions/brand-icon.tsx) shows GCash, Maya and bank marks only from
-the brands' **official** files, unaltered, and only to say which payment method an owner accepts
-(verdict 2, D94). Until a file is added here, a neutral wallet or bank icon is shown instead.
+The original files behind `BrandIcon` (packages/ui/src/compositions/brand-icon.tsx), kept here
+unaltered so anyone can check that the inlined marks match them (D94, D107). They are shown only to
+say which service a link or payment method is.
 
-To add one:
+| File            | Source                                         |
+| --------------- | ---------------------------------------------- |
+| `gcash.svg`     | card-logo.com, downloaded by Lex on 8 Dec 2026 |
+| `maya.svg`      | card-logo.com, downloaded by Lex on 8 Dec 2026 |
+| `messenger.svg` | card-logo.com, downloaded by Lex on 8 Dec 2026 |
+| `facebook.svg`  | card-logo.com, downloaded by Lex on 8 Dec 2026 |
 
-1. Get the official mark from the brand's press or brand kit page (GCash, Maya, each bank).
-2. Save it here as `gcash.svg`, `maya.svg` or `bank-<code>.svg`, without editing it.
-3. Import it in `brand-icon.tsx` and add it to `OFFICIAL_MARKS`.
-4. Add the brand, its source link and its usage terms to `TRADEMARKS.md` at the repo root.
+To add one (card-logo.com blocks automated tools, so Lex downloads it):
+
+1. Save the brand's SVG here, without editing it.
+2. Copy its paths into a mark component in `brand-icon.tsx`, colours in the `COLOR` list with a
+   `brand-guard-ignore` note, and add the brand to `Brand`, `BRAND_NAME` and `MULTI_COLOUR`.
+3. Add a row to `TRADEMARKS.md` at the repo root.

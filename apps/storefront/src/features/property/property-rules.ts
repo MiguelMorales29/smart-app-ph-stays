@@ -1085,6 +1085,17 @@ function normalizePhoneDigits(raw: string): string {
   return raw.replace(/[^\d+]/g, '');
 }
 
+/**
+ * Philippine mobile in international digits for Viber and WhatsApp (R-5a): both need the country
+ * code, so "0917 123 4567" and "917 123 4567" become "639171234567". Other numbers keep their digits.
+ */
+export function toIntlMobileDigits(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length === 11 && digits.startsWith('09')) return `63${digits.slice(1)}`;
+  if (digits.length === 10 && digits.startsWith('9')) return `63${digits}`;
+  return digits;
+}
+
 /** Builds only the contact links the owner has configured (including Call & Text when phone is set). */
 /** Adds a prefilled message where the channel takes one (m.me `text`, SMS `body`, wa.me `text`). */
 function withMessage(href: string, key: 'text' | 'body', message: string | undefined): string {
@@ -1159,7 +1170,7 @@ export function resolveContactLinks(
     const raw = contact.viber.trim();
     const href = /^https?:\/\//i.test(raw)
       ? raw
-      : `viber://chat?number=${encodeURIComponent(normalizePhoneDigits(raw))}`;
+      : `viber://chat?number=${encodeURIComponent(`+${toIntlMobileDigits(raw)}`)}`;
     links.push({
       kind: 'viber',
       label: 'Viber',
@@ -1169,7 +1180,7 @@ export function resolveContactLinks(
   }
   if (contact.whatsapp?.trim()) {
     const raw = contact.whatsapp.trim();
-    const digits = raw.replace(/\D/g, '');
+    const digits = toIntlMobileDigits(raw);
     const href = withMessage(
       /^https?:\/\//i.test(raw) ? raw : `https://wa.me/${digits}`,
       'text',

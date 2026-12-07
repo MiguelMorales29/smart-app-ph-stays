@@ -39,6 +39,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@smartapp/ui/co
 import { Input } from '@smartapp/ui/components/input';
 import { NativeSelect, NativeSelectOption } from '@smartapp/ui/components/native-select';
 import { Skeleton } from '@smartapp/ui/components/skeleton';
+import { BrandIcon } from '@smartapp/ui/compositions/brand-icon';
 import { AsyncButton } from '@smartapp/ui/compositions/async-button';
 import { ChoiceChip } from '@smartapp/ui/compositions/choice-chip';
 import { DraftNotice } from '@smartapp/ui/compositions/draft-notice';
@@ -1160,10 +1161,26 @@ const METHOD_OPTIONS: readonly {
   value: Exclude<PaymentAccountMethod, 'qr_ph'>;
   label: string;
   description: string;
+  icon: ReactNode;
 }[] = [
-  { value: 'gcash', label: 'GCash', description: 'Your GCash number' },
-  { value: 'maya', label: 'Maya', description: 'Your Maya number' },
-  { value: 'bank', label: 'Bank', description: 'A bank account' },
+  {
+    value: 'gcash',
+    label: 'GCash',
+    description: 'Your GCash number',
+    icon: <BrandIcon brand="gcash" size="sm" />,
+  },
+  {
+    value: 'maya',
+    label: 'Maya',
+    description: 'Your Maya number',
+    icon: <BrandIcon brand="maya" size="sm" />,
+  },
+  {
+    value: 'bank',
+    label: 'Bank',
+    description: 'A bank account',
+    icon: <BrandIcon brand="bank" size="sm" />,
+  },
 ];
 
 function PayStep({

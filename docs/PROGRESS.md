@@ -54,6 +54,7 @@ Plan: the "Phase 4 plan" tab in the Claude Doc. Decisions D45–D60.
 - [x] Owner journey e2e test and the component tests (jsdom 29.1.1 on Node 24.14, D99): done in P5-7.
 - [ ] Property switcher, saved replies and uploading your own profile photo: moved to Phase 8 (D70).
 - [ ] (Phase 7) Guest rewards and promotions (`docs/rewards-and-promotions.md`): push campaigns (O11), referral (O12), discount engine and promo codes (O13); confirm the five O14 settings before the Phase 7 screens.
+- [ ] (Phase 7) More logos as platforms are added (Lex, 8 Dec, D107): bank logos (BDO, BPI, UnionBank and others) for bank accounts, plus any new payment or contact platform. Get them through the kortlogo (card-logo.com) MCP connector once Lex adds it in claude.ai (free account), or Lex downloads them; add each with `packages/ui/src/assets/brands/README.md`.
 - [ ] (Phase 7) Guest payment-proof uploads: optional crop, never forced, keep text readable.
 
 ## Phase 5. Public pages and the page editor (screens)
@@ -73,6 +74,7 @@ Plan: `docs/prompts/P5-guide.md` and `docs/research/phase-5-completion-plan.md`.
 - [x] P5-6b Your Smart App content parts (D103)
 - [x] P5-7 Tests (jsdom 29, component and journey tests) and wrap-up (D104)
   - Open, carried to Phase 6 (D104): the property page loads 238 KB of JavaScript on the preview build (227 KB before Phase 5) against the 170 KB target, so no storefront guard was added; Lighthouse mobile on Ulap Suites in the cloud sandbox: accessibility 100, best practices 100, performance 54 (target 90). Next step: measure the production build and take zod and the dev tools off guest pages.
+- [x] R-5a Brand logos in dashboard inputs and on the guest page (D107)
 - [ ] Gate: Lex installs a property on his iPhone, and edits and publishes the page from the phone
 
 ### Component library expansion (D78, D83)

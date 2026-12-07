@@ -7,7 +7,8 @@ import type {
 } from '@smartapp/core';
 import { Badge } from '@smartapp/ui/components/badge';
 import { InfoList } from '@smartapp/ui/compositions/info-list';
-import { ArrowLeftIcon, ExternalLinkIcon, ListChecksIcon, StarIcon } from 'lucide-react';
+import { BrandIcon } from '@smartapp/ui/compositions/brand-icon';
+import { ArrowLeftIcon, ExternalLinkIcon, ListChecksIcon } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -179,7 +180,7 @@ export function UnitPageView({
               rel="noopener noreferrer"
               className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[var(--page-link,var(--primary))] underline underline-offset-4"
             >
-              <StarIcon aria-hidden="true" className="size-4" />
+              <BrandIcon brand="google" tile={false} size="sm" />
               See reviews on Google
               <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
             </a>

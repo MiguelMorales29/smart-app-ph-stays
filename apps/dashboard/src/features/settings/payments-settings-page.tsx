@@ -46,7 +46,7 @@ import { MilestonePicture } from '@smartapp/ui/compositions/milestone-picture';
 import { PasswordInput } from '@smartapp/ui/compositions/password-input';
 import { PhoneInput } from '@smartapp/ui/compositions/phone-input';
 import { PhotoCropSheet } from '@smartapp/ui/compositions/photo-crop-sheet';
-import { SegmentedControl } from '@smartapp/ui/compositions/segmented-control';
+import { RadioCards } from '@smartapp/ui/compositions/radio-cards';
 import { useLastDefined } from '@smartapp/ui/hooks/use-last-defined';
 import { notify } from '@smartapp/ui/lib/notify';
 import { usePaymentAccountsQuery } from '@/data/payments/reads';
@@ -523,13 +523,15 @@ function AccountForm({
         </Alert>
       ) : null}
       {account ? null : (
-        <SegmentedControl
+        <RadioCards
           aria-label="Type"
+          columns={2}
           value={draft.method}
           onValueChange={(method) => set({ method })}
           options={(['gcash', 'maya', 'bank', 'qr_ph'] as const).map((method) => ({
             value: method,
             label: METHOD_LABEL[method],
+            icon: <BrandIcon brand={method} size="sm" />,
           }))}
         />
       )}
