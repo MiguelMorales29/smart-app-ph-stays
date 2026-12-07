@@ -136,6 +136,8 @@ export function buildBrandMediaFromManifest(params: {
   readonly subscriptionProofFileId: string;
   readonly subscriptionPaymentId: string;
   readonly unitPrefixMap: Readonly<Record<string, readonly string[]>>;
+  /** Photo name prefix -> shared room id; those photos are stored once on the room (R-5b). */
+  readonly roomPrefixMap?: Readonly<Record<string, string>>;
   readonly createdAt: string;
 }): {
   readonly files: FilesRow[];
@@ -153,6 +155,7 @@ export function buildBrandMediaFromManifest(params: {
     subscriptionProofFileId,
     subscriptionPaymentId,
     unitPrefixMap,
+    roomPrefixMap = {},
     createdAt,
   } = params;
 
@@ -287,6 +290,7 @@ export function buildBrandMediaFromManifest(params: {
         account_id: accountId,
         property_id: propertyId,
         unit_id: null,
+        room_id: null,
         file_id: fileId,
         alt_text: entry.altText,
         sort_order: sortOrder,
@@ -298,15 +302,18 @@ export function buildBrandMediaFromManifest(params: {
         heroPhotoFileIds.push(fileId);
       }
     } else if (entry.folder === 'photos') {
-      const matchedPrefix = Object.keys(unitPrefixMap).find((prefix) =>
-        entry.name.startsWith(`${prefix}-`),
+      const matchedPrefix = [...Object.keys(unitPrefixMap), ...Object.keys(roomPrefixMap)].find(
+        (prefix) => entry.name.startsWith(`${prefix}-`),
       );
       if (!matchedPrefix) {
         continue;
       }
 
-      const targetUnitIds = unitPrefixMap[matchedPrefix];
-      if (!targetUnitIds || targetUnitIds.length === 0) {
+      const targetRoomId = roomPrefixMap[matchedPrefix] ?? null;
+      // A room photo is one row with the room set; unit photos get one row per unit.
+      const targetUnitIds: readonly (string | null)[] =
+        targetRoomId !== null ? [null] : (unitPrefixMap[matchedPrefix] ?? []);
+      if (targetUnitIds.length === 0) {
         continue;
       }
 
@@ -349,6 +356,7 @@ export function buildBrandMediaFromManifest(params: {
           account_id: accountId,
           property_id: propertyId,
           unit_id: unitId,
+          room_id: targetRoomId,
           file_id: fileId,
           alt_text: entry.altText,
           sort_order: unitSortOrder,

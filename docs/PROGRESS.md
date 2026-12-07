@@ -76,6 +76,9 @@ Plan: `docs/prompts/P5-guide.md` and `docs/research/phase-5-completion-plan.md`.
   - Open, carried to Phase 6 (D104): the property page loads 238 KB of JavaScript on the preview build (227 KB before Phase 5) against the 170 KB target, so no storefront guard was added; Lighthouse mobile on Ulap Suites in the cloud sandbox: accessibility 100, best practices 100, performance 54 (target 90). Next step: measure the production build and take zod and the dev tools off guest pages.
 - [x] P5 extras (D106): crop a new logo, see the logo in its 4 places, upload a banner photo with a 16:9 crop
 - [x] R-5a Brand logos in dashboard inputs and on the guest page (D107)
+- [x] AUDIT-2 Listing, pricing, photos, rooms and contacts (`docs/audits/AUDIT-2.md`)
+- [x] R-5b Photos rule (1 photo), room photos once, room price and whole-room price (D108)
+  - Open, to Phase 6: booking the whole room (holds, dates check, calendar), turning a room into a private room automatically; AUDIT-2 B13, B14.
 - [ ] Gate: Lex installs a property on his iPhone, and edits and publishes the page from the phone
 
 ### Component library expansion (D78, D83)

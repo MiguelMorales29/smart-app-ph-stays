@@ -113,7 +113,8 @@ test.describe('Owner journeys (FIX-1 J)', () => {
     await expect(page).toHaveURL(/\/units\/.+\/photos/);
     const readiness = page.locator('[data-slot="unit-readiness-card"]').first();
     await expect(readiness).toBeVisible();
-    await expect(readiness).toContainText('At least 3 photos (0 of 3)');
+    // R-5b (D108): one photo lists a unit; more raise its photo strength.
+    await expect(readiness).toContainText('Add a photo and a price so guests can book.');
 
     // Upload 3 photos in one batch.
     const fileInput = page.locator('input[type="file"]').first();
@@ -812,5 +813,44 @@ test.describe('Brand logos (R-5a)', () => {
     }
     await picker.getByText('Maya', { exact: true }).click();
     await expect(page.getByLabel('Maya number')).toBeVisible();
+  });
+});
+
+test.describe('Rooms and photos (R-5b)', () => {
+  test('a room sets one bed price and a whole-room price; guests see it; a bed shows the room photos (D108)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const owner = 'as=owner:tita-lorna-dorm&clock=golden';
+    await page.goto(
+      `${DASHBOARD_ORIGIN}/units/rooms/dec0de40-0040-4000-8000-000000000001?${owner}`,
+      {
+        waitUntil: 'networkidle',
+      },
+    );
+    const booking = page.locator('#room-booking');
+    await expect(
+      booking.getByRole('radio', { name: /By the bed or the whole room/ }),
+    ).toBeChecked();
+    await expect(page.locator('#room-whole-price')).toHaveValue('17,000');
+
+    await page.locator('#room-bed-price').fill('5000');
+    await page.locator('#room-whole-price').fill('18000');
+    await page.getByRole('button', { name: /^Save( changes)?$/ }).click();
+    await expect(page.getByText('Saved').first()).toBeVisible();
+
+    // "Whole room only" points to a private room instead of saving anything.
+    await booking.getByText('Whole room only').click();
+    await expect(page.locator('[data-slot="room-whole-only-note"]')).toBeVisible();
+
+    // A bed has no photos of its own yet; it shows the room's and can add its own.
+    await page.goto(`${DASHBOARD_ORIGIN}/units?${owner}`, { waitUntil: 'networkidle' });
+    await page.getByRole('link', { name: /Bed 1/ }).first().click();
+    await page
+      .getByRole('link', { name: /^Photos/ })
+      .first()
+      .click();
+    await expect(page.getByText('Photos of this bed (optional)')).toBeVisible();
+    await expect(page.getByText(/shows the room's photos/)).toBeVisible();
   });
 });

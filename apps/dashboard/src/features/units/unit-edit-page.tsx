@@ -25,6 +25,9 @@ import {
   centavos,
   calendarDateSchema,
   formatPesos,
+  LISTING_MIN_PHOTOS,
+  PHOTO_STRENGTH_TEXT,
+  photoStrength,
   readErrorDetails,
   unitFormSchema,
   type OwnerUnitDetailView,
@@ -214,7 +217,9 @@ function UnitEditor({
   const unit = current.unit;
   const isBed = unit.unit_type === 'bed_space';
   const room = current.room;
-  const photoLabel = room?.name ?? unit.name;
+  const photoLabel = unit.name;
+  /** A bed also shows its room's photos (R-5b, D108); they count towards listing it. */
+  const roomPhotoCount = isBed ? current.room_photos.length : 0;
 
   const prefix = `/units/${unit.id}/`;
   const pathSection = pathname.startsWith(prefix)
@@ -487,7 +492,7 @@ function UnitEditor({
         step = 'photos';
         const savedPhotosList = await savePhotos.mutateAsync({
           propertyId: unit.property_id,
-          units: roomBeds.length > 0 ? roomBeds : [{ unitId: unit.id, name: unit.name }],
+          units: [{ unitId: unit.id, name: unit.name }],
           photos: photos.photosToSave,
         });
         photos.markSaved();
@@ -744,38 +749,70 @@ function UnitEditor({
     </div>
   );
 
+  const photoManager = (
+    <div className="flex flex-col gap-3">
+      <PhotoManager
+        tiles={photos.tiles}
+        max={isBed ? 5 : 20}
+        optional={isBed}
+        onAdd={photos.add}
+        onAdjust={photos.adjust}
+        onReorder={photos.reorder}
+        onAltChange={photos.setAlt}
+        onRemove={photos.remove}
+        onRetry={photos.retry}
+      />
+      <PhotoCropSheet {...photos.cropSheetProps} />
+    </div>
+  );
   const photoSection =
     isBed && room ? (
-      <SetOnRoom room={room} what="photos" count={photos.tiles.length} />
-    ) : (
-      <div className="flex flex-col gap-3">
-        <PhotoManager
-          tiles={photos.tiles}
-          max={20}
-          onAdd={photos.add}
-          onAdjust={photos.adjust}
-          onReorder={photos.reorder}
-          onAltChange={photos.setAlt}
-          onRemove={photos.remove}
-          onRetry={photos.retry}
-        />
-        <PhotoCropSheet {...photos.cropSheetProps} />
+      <div className="flex flex-col gap-4">
+        <SetOnRoom room={room} what="photos" count={roomPhotoCount} />
+        <div className="flex flex-col gap-1">
+          <h3 className="text-sm font-semibold">Photos of this bed (optional)</h3>
+          <p className="text-sm text-muted-foreground">
+            Its bunk, locker or window. Guests see these first, then the room&apos;s photos.
+          </p>
+        </div>
+        {photoManager}
       </div>
+    ) : (
+      photoManager
     );
+
+  // R-5b (D108): a bed uses its room's price unless the owner gives it its own.
+  const bedPrice = isLong ? lease.monthlyRent : price.baseNightly;
+  const roomPrice = room?.bed_price_centavos ?? null;
+  const per = isLong ? 'a month' : 'a night';
+  const roomPriceNote =
+    isBed && room && roomPrice !== null ? (
+      <p data-slot="room-price-note" className="text-sm text-muted-foreground">
+        {bedPrice === roomPrice
+          ? `This bed uses the room price, ${formatPesos(roomPrice)} ${per}. Change it here to give this bed its own price.`
+          : `This bed has its own price. The room price is ${formatPesos(roomPrice)} ${per}.`}
+      </p>
+    ) : null;
 
   const content: Record<UnitSection, ReactNode> = {
     basics,
     photos: photoSection,
     price: isLong ? (
-      <LeaseFields value={lease} onChange={setLease} error={leaseError} />
+      <div className="flex flex-col gap-4">
+        {roomPriceNote}
+        <LeaseFields value={lease} onChange={setLease} error={leaseError} />
+      </div>
     ) : today ? (
-      <PriceEditor
-        value={price}
-        onChange={setPrice}
-        maxGuests={unit.max_guests}
-        today={calendarDateSchema.parse(today)}
-        errors={priceErrors}
-      />
+      <div className="flex flex-col gap-4">
+        {roomPriceNote}
+        <PriceEditor
+          value={price}
+          onChange={setPrice}
+          maxGuests={unit.max_guests}
+          today={calendarDateSchema.parse(today)}
+          errors={priceErrors}
+        />
+      </div>
     ) : null,
     amenities: amenities.isPending ? (
       <Skeleton className="h-32 w-full" />
@@ -810,7 +847,7 @@ function UnitEditor({
     ),
   };
 
-  const photoCount = photos.tiles.length;
+  const photoCount = photos.tiles.length + roomPhotoCount;
   const summaries: Record<UnitSection, string> = {
     basics: basicsSummary,
     photos: `${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}`,
@@ -826,7 +863,7 @@ function UnitEditor({
   };
   const needsYou: Record<UnitSection, boolean> = {
     basics: false,
-    photos: photoCount < 3,
+    photos: photoCount < LISTING_MIN_PHOTOS,
     price: isLong ? lease.monthlyRent === null : price.baseNightly === null,
     amenities: amenityIds.length === 0,
     rules: false,
@@ -862,8 +899,10 @@ function UnitEditor({
     </div>
   );
 
-  const savedPhotoCount = photos.tiles.filter((tile) => tile.status === 'saved').length;
-  const hasEnoughPhotos = savedPhotoCount >= 3;
+  const savedPhotoCount =
+    photos.tiles.filter((tile) => tile.status === 'saved').length + roomPhotoCount;
+  const hasEnoughPhotos = savedPhotoCount >= LISTING_MIN_PHOTOS;
+  const strength = photoStrength(savedPhotoCount);
   const hasPrice = !needsYou.price;
   const isReadyToList = hasEnoughPhotos && hasPrice && !photos.busy;
 
@@ -882,7 +921,7 @@ function UnitEditor({
             <p className="text-xs text-muted-foreground">
               {isReadyToList
                 ? 'Guests will be able to see and book this unit once listed.'
-                : 'Add at least 3 photos and a price so guests can book.'}
+                : 'Add a photo and a price so guests can book.'}
             </p>
           </div>
           {!wide && activeSection !== null ? <UnitStatusBadge status={unit.status} /> : null}
@@ -896,7 +935,9 @@ function UnitEditor({
                 <CircleIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
               )}
               <span className="tabular">
-                At least 3 photos ({Math.min(savedPhotoCount, 3)} of 3)
+                {hasEnoughPhotos
+                  ? `${savedPhotoCount} ${savedPhotoCount === 1 ? 'photo' : 'photos'}`
+                  : 'A photo'}
               </span>
             </span>
             {!hasEnoughPhotos && activeSection !== 'photos' ? (
@@ -929,6 +970,11 @@ function UnitEditor({
             ) : null}
           </li>
         </ul>
+        {hasEnoughPhotos && strength !== 'great' ? (
+          <p data-slot="photo-strength" className="text-xs text-muted-foreground">
+            {PHOTO_STRENGTH_TEXT[strength]}
+          </p>
+        ) : null}
         {isReadyToList ? (
           <AsyncButton
             type="button"
@@ -1032,7 +1078,7 @@ function RoomLinkCard({ room, bedCount }: { readonly room: RoomsRow; readonly be
   return (
     <RowGroup
       title="Room"
-      footer="Name, who may stay, photos and amenities are set once for every bed."
+      footer="Name, who may stay, room photos, amenities and the room price are set once for every bed."
     >
       <Link
         to="/units/rooms/$roomId"

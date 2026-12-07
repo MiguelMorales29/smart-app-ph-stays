@@ -22,6 +22,7 @@ import {
   isValidPhMobile,
   normalizeBankAccount,
   normalizePhMobile,
+  LISTING_MIN_PHOTOS,
   regionForProvince,
   slugifyPropertyName,
   words,
@@ -1563,7 +1564,7 @@ function ReviewStep({
       step: 3,
       label: 'Photos',
       value: photos > 0 ? `${photos} photos` : 'Not yet',
-      done: photos >= 3,
+      done: photos >= LISTING_MIN_PHOTOS,
     },
     {
       step: 4,

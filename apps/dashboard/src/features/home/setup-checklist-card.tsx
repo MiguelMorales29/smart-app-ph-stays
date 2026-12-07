@@ -36,7 +36,7 @@ const ROW_COPY: Record<RowKey, RowCopy> = {
   },
   photos: {
     title: 'Add photos',
-    hint: 'At least 3 photos for each unit you list.',
+    hint: 'One photo lists a unit. Five or more help guests decide.',
     action: 'Add photos',
   },
   price: {

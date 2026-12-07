@@ -215,6 +215,34 @@ export function useSaveRoomMutation() {
   });
 }
 
+export type SetRoomPricingVariables = Omit<
+  OperationInput<'setRoomPricing'>,
+  'accountId' | 'idempotencyKey'
+>;
+
+/**
+ * Room price and whole-room price (R-5b, D108). Beds that used the old room price move to the new
+ * one; beds the owner priced differently keep their own price.
+ */
+export function useSetRoomPricingMutation() {
+  const active = useActiveDataClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: SetRoomPricingVariables) => {
+      const { source, session, accountId } = requireOwnerClient(active);
+      return unwrapResult(
+        await source.setRoomPricing(
+          { ...input, accountId, idempotencyKey: createIdempotencyKey('room-pricing') },
+          session,
+        ),
+      );
+    },
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: unitsKeys.all });
+    },
+  });
+}
+
 /** Gives every bed of a room the same amenities (R-1b). */
 export function useSetRoomAmenitiesMutation() {
   const active = useActiveDataClient();

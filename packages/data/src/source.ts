@@ -407,6 +407,11 @@ export function createValidatedDataSource(
       handlers.archiveUnit,
     ),
     saveRoom: wrapOp(operations.saveRoom.input, operations.saveRoom.output, handlers.saveRoom),
+    setRoomPricing: wrapOp(
+      operations.setRoomPricing.input,
+      operations.setRoomPricing.output,
+      handlers.setRoomPricing,
+    ),
     setRoomAmenities: wrapOp(
       operations.setRoomAmenities.input,
       operations.setRoomAmenities.output,

@@ -2584,19 +2584,7 @@ export function createMemorySource(options: MemorySourceOptions): DataSource {
           for (const link of world.unit_amenities.filter((a) => a.unit_id === sourceUnit.id)) {
             world.unit_amenities.push({ ...link, unit_id: newUnitId, created_at: nowIso });
           }
-          if (sourceUnit.unit_type === 'bed_space' && sourceUnit.room_id !== null) {
-            // Beds in a room share the room's photos (the editor saves them to every bed).
-            const roomPhotos = world.listing_photos.filter((p) => p.unit_id === sourceUnit.id);
-            for (const photo of roomPhotos) {
-              world.listing_photos.push({
-                ...photo,
-                id: ids.next('0007'),
-                unit_id: newUnitId,
-                created_at: nowIso,
-                updated_at: nowIso,
-              });
-            }
-          }
+          // A copied bed shows its room's photos without copies (R-5b, D108).
 
           return ok(clonedUnit);
         },

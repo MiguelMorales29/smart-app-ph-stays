@@ -440,6 +440,11 @@ function CardPriceText({
       {card.feeNote ? (
         <p className="text-xs text-muted-foreground tabular">{card.feeNote}</p>
       ) : null}
+      {card.wholeRoomText ? (
+        <p data-slot="whole-room-price" className="text-xs font-medium text-foreground tabular">
+          {card.wholeRoomText}
+        </p>
+      ) : null}
     </div>
   );
 }

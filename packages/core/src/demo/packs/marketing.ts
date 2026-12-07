@@ -611,6 +611,7 @@ export function buildMarketingPack(clock: Clock): DemoWorld {
         account_id: ulap.account.id,
         property_id: ulap.property.id,
         unit_id: spec.id,
+        room_id: null,
         file_id: photo.file_id,
         alt_text: photo.alt_text,
         sort_order: idx,

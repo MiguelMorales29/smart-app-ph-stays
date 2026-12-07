@@ -1,4 +1,5 @@
 import {
+  unitPhotosFor,
   CANCELLATION_PRESET_COPY,
   DEMO_IDS,
   addDays,
@@ -333,6 +334,7 @@ export function publicRoomFor(world: DemoWorld, roomId: string | null): PublicRo
         guests: room.guests,
         bathroom: room.bathroom,
         description: room.description,
+        whole_room_price_centavos: room.whole_room_price_centavos,
       }
     : null;
 }
@@ -687,7 +689,7 @@ export function resolveEffectiveCoverFileId(
   }
 
   const firstPropertyPhoto = world.listing_photos
-    .filter((lp) => lp.property_id === propertyId && lp.unit_id === null)
+    .filter((lp) => lp.property_id === propertyId && lp.unit_id === null && lp.room_id === null)
     .sort((a, b) => a.sort_order - b.sort_order)[0];
   if (firstPropertyPhoto) {
     return firstPropertyPhoto.file_id;
@@ -699,18 +701,20 @@ export function resolveEffectiveCoverFileId(
   const listedUnits = activeUnits.filter((u) => u.status === 'listed');
 
   for (const unit of listedUnits) {
-    const firstUnitPhoto = world.listing_photos
-      .filter((lp) => lp.property_id === propertyId && lp.unit_id === unit.id)
-      .sort((a, b) => a.sort_order - b.sort_order)[0];
+    const firstUnitPhoto = unitPhotosFor(
+      unit,
+      world.listing_photos.filter((lp) => lp.property_id === propertyId),
+    )[0];
     if (firstUnitPhoto) {
       return firstUnitPhoto.file_id;
     }
   }
 
   for (const unit of activeUnits) {
-    const firstUnitPhoto = world.listing_photos
-      .filter((lp) => lp.property_id === propertyId && lp.unit_id === unit.id)
-      .sort((a, b) => a.sort_order - b.sort_order)[0];
+    const firstUnitPhoto = unitPhotosFor(
+      unit,
+      world.listing_photos.filter((lp) => lp.property_id === propertyId),
+    )[0];
     if (firstUnitPhoto) {
       return firstUnitPhoto.file_id;
     }
@@ -802,10 +806,10 @@ export function buildPropertyView(
   const unitCards: PublicUnitCardView[] = listedUnits.map((unit) => {
     const stayTerms = world.unit_stay_terms.find((t) => t.unit_id === unit.id) ?? null;
     const leaseTerms = world.unit_lease_terms.find((t) => t.unit_id === unit.id) ?? null;
-    const unitPhotos = world.listing_photos
-      .filter((lp) => lp.property_id === property.id && lp.unit_id === unit.id)
-      .sort((a, b) => a.sort_order - b.sort_order)
-      .map(mapPhoto);
+    const unitPhotos = unitPhotosFor(
+      unit,
+      world.listing_photos.filter((lp) => lp.property_id === property.id),
+    ).map(mapPhoto);
     const amenityIds = withPropertyAmenities(
       world,
       unit.property_id,
@@ -873,7 +877,9 @@ export function buildPropertyView(
   const propertyPhotos = isPaused
     ? []
     : world.listing_photos
-        .filter((lp) => lp.property_id === property.id && lp.unit_id === null)
+        .filter(
+          (lp) => lp.property_id === property.id && lp.unit_id === null && lp.room_id === null,
+        )
         .sort((a, b) => a.sort_order - b.sort_order)
         .map(mapPhoto);
 
@@ -1097,10 +1103,10 @@ export function buildPublicUnitView(
 
   const stayTerms = world.unit_stay_terms.find((t) => t.unit_id === unit.id) ?? null;
   const leaseTerms = world.unit_lease_terms.find((t) => t.unit_id === unit.id) ?? null;
-  const unitPhotos = world.listing_photos
-    .filter((lp) => lp.property_id === property.id && lp.unit_id === unit.id)
-    .sort((a, b) => a.sort_order - b.sort_order)
-    .map(mapPhoto);
+  const unitPhotos = unitPhotosFor(
+    unit,
+    world.listing_photos.filter((lp) => lp.property_id === property.id),
+  ).map(mapPhoto);
   const unitAmenityIds = withPropertyAmenities(
     world,
     unit.property_id,

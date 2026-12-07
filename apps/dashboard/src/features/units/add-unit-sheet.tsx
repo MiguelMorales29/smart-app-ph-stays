@@ -175,8 +175,20 @@ function AddUnitForm({
     ? existingRooms.find((r) => r.id === initialRoom)
     : undefined;
 
+  /** A bed added to an existing room is rented like its room, at the room price (R-5b, D108). */
+  const roomDefaults = (roomId: string | null): { mode: UnitMode; price: number | null } | null => {
+    const bed = roomId ? units.find((item) => item.unit.room_id === roomId) : undefined;
+    if (!bed) return null;
+    const bedPrice =
+      bed.unit.mode === 'long_term'
+        ? (bed.lease_terms?.monthly_rent_centavos ?? null)
+        : (bed.stay_terms?.base_nightly_centavos ?? null);
+    return { mode: bed.unit.mode, price: bed.room?.bed_price_centavos ?? bedPrice };
+  };
+  const initialDefaults = roomDefaults(matchedInitialRoom?.id ?? null);
+
   const [unitType, setUnitType] = useState<Exclude<UnitType, 'bed_space'>>('entire_place');
-  const [mode, setMode] = useState<UnitMode>(defaultMode);
+  const [mode, setMode] = useState<UnitMode>(() => initialDefaults?.mode ?? defaultMode);
   const [name, setName] = useState('');
   const [guests, setGuests] = useState(2);
   const [roomChoice, setRoomChoice] = useState<string>(() =>
@@ -185,7 +197,7 @@ function AddUnitForm({
   const [newRoomName, setNewRoomName] = useState<string>(defaultNewRoom);
   const [roomGuests, setRoomGuests] = useState<RoomGuests>('anyone');
   const [beds, setBeds] = useState(() => (matchedInitialRoom ? 1 : 4));
-  const [price, setPrice] = useState<number | null>(null);
+  const [price, setPrice] = useState<number | null>(initialDefaults?.price ?? null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [limit, setLimit] = useState<{ limit: number; used: number } | null>(null);
 
@@ -428,6 +440,11 @@ function AddUnitForm({
                 onChange={(event) => {
                   const value = event.target.value;
                   setRoomChoice(value);
+                  const defaults = roomDefaults(value === NEW_ROOM_VALUE ? null : value);
+                  if (defaults) {
+                    setMode(defaults.mode);
+                    setPrice(defaults.price);
+                  }
                   setErrors((prev) => ({ ...prev, room: '' }));
                 }}
               >
@@ -488,18 +505,25 @@ function AddUnitForm({
         </>
       )}
 
-      <Field>
-        <FieldLabel id="add-mode-label">How guests rent it</FieldLabel>
-        <SegmentedControl
-          aria-labelledby="add-mode-label"
-          value={mode}
-          onValueChange={setMode}
-          options={[
-            { value: 'short_stay', label: 'Nightly stays' },
-            { value: 'long_term', label: 'Monthly rent' },
-          ]}
-        />
-      </Field>
+      {kind === 'beds' && isExistingRoomSelected ? (
+        <p data-slot="room-mode-note" className="text-sm text-muted-foreground">
+          {mode === 'long_term' ? 'Monthly rent' : 'Nightly stays'}, like the other beds in{' '}
+          {effectiveRoom}.
+        </p>
+      ) : (
+        <Field>
+          <FieldLabel id="add-mode-label">How guests rent it</FieldLabel>
+          <SegmentedControl
+            aria-labelledby="add-mode-label"
+            value={mode}
+            onValueChange={setMode}
+            options={[
+              { value: 'short_stay', label: 'Nightly stays' },
+              { value: 'long_term', label: 'Monthly rent' },
+            ]}
+          />
+        </Field>
+      )}
       <Field data-invalid={errors.price ? true : undefined}>
         <FieldLabel htmlFor="add-price">{priceLabel}</FieldLabel>
         <MoneyInput

@@ -65,6 +65,6 @@ export function unitPriceText(
 }
 
 export const MISSING_LABEL: Record<string, string> = {
-  photos: 'Add at least 3 photos',
+  photos: 'Add a photo',
   price: 'Set a price',
 };

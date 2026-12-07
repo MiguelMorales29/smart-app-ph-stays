@@ -1,3 +1,4 @@
+import { LISTING_MIN_PHOTOS } from '@smartapp/core';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import {
   AlertTriangleIcon,
@@ -62,7 +63,8 @@ function statusLine(tile: PhotoTile): ReactNode {
 export function PhotoManager({
   tiles,
   max,
-  minToList = 3,
+  minToList = LISTING_MIN_PHOTOS,
+  optional = false,
   onAdd,
   onReorder,
   onAltChange,
@@ -75,6 +77,8 @@ export function PhotoManager({
   readonly tiles: readonly PhotoTile[];
   readonly max: number;
   readonly minToList?: number | undefined;
+  /** Photos that add to others but list nothing on their own, like a bed's own photos (R-5b). */
+  readonly optional?: boolean | undefined;
   readonly onAdd: (files: File[]) => void;
   readonly onReorder: (ids: string[]) => void;
   readonly onAltChange: (id: string, alt: string) => void;
@@ -123,9 +127,15 @@ export function PhotoManager({
       />
       <p id={hintId} className="text-sm text-muted-foreground" aria-live="polite">
         {tiles.length === 0
-          ? `Add at least ${minToList} photos to list it. We suggest 5 or more.`
+          ? optional
+            ? `Optional. Add up to ${max} photos.`
+            : minToList === 1
+              ? 'Add a photo to list it. Five or more help guests decide.'
+              : `Add at least ${minToList} photos to list it. Five or more help guests decide.`
           : `${tiles.length} of ${max} photos. The first one is the cover. Hold and drag a photo to move it, or use its ⋯ menu.`}
-        {saved > 0 && saved < minToList ? ` Add ${minToList - saved} more to list it.` : ''}
+        {!optional && saved > 0 && saved < minToList
+          ? ` Add ${minToList - saved} more to list it.`
+          : ''}
       </p>
       {/* Pattern Guide §3.9: a 3-column grid on phones; progress and errors sit inside the photo;
           description, cover and moving live in each photo's menu. */}

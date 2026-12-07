@@ -33,6 +33,8 @@ function stub(
             guests: 'anyone',
             bathroom: 'shared',
             description: null,
+            bed_price_centavos: null,
+            whole_room_price_centavos: null,
             created_at: '2026-12-01T00:00:00Z',
             updated_at: '2026-12-01T00:00:00Z',
           }

@@ -3,12 +3,14 @@ import {
   SETUP_STEP_KEYS,
   addDays,
   appError,
+  bedsFollowingRoomPrice,
   centavos,
   checkSlugFormat,
   countPlanUnits,
   err,
   formatWallTime12h,
   getPageChangesList,
+  hasListingPhotos,
   isValidBankAccount,
   isValidWalletMobile,
   manilaToday,
@@ -20,6 +22,7 @@ import {
   reasonError,
   slugifyPropertyName,
   suggestAlternativeSlugs,
+  unitPhotosFor,
   words,
   type AccountDeletionRequestView,
   type Clock,
@@ -298,6 +301,13 @@ function buildUnitDetailView(
     .filter((p) => p.unit_id === unit.id)
     .sort((a, b) => a.sort_order - b.sort_order)
     .map((p) => toOwnerPhotoView(p, world, mediaConfig));
+  const roomPhotos =
+    unit.room_id === null
+      ? []
+      : world.listing_photos
+          .filter((p) => p.unit_id === null && p.room_id === unit.room_id)
+          .sort((a, b) => a.sort_order - b.sort_order)
+          .map((p) => toOwnerPhotoView(p, world, mediaConfig));
   const amenityIds = world.unit_amenities
     .filter((ua) => ua.unit_id === unit.id)
     .map((ua) => ua.amenity_id);
@@ -311,6 +321,7 @@ function buildUnitDetailView(
     rate_overrides: rateOverrides,
     fees,
     photos,
+    room_photos: roomPhotos,
     amenity_ids: amenityIds,
   };
 }
@@ -431,6 +442,7 @@ type P4OwnerOperationName =
   | 'archiveUnit'
   | 'saveRoom'
   | 'setRoomAmenities'
+  | 'setRoomPricing'
   | 'deleteUnit'
   | 'saveAmenity'
   | 'removeAmenity'
@@ -971,7 +983,7 @@ export function createOwnerHandlers(ctx: OwnerHandlerContext): P4OwnerHandlers {
       const hasUnit = propUnits.length > 0;
       const hasPhotos =
         property !== undefined &&
-        propUnits.some((u) => world.listing_photos.filter((p) => p.unit_id === u.id).length >= 3);
+        propUnits.some((u) => hasListingPhotos(unitPhotosFor(u, world.listing_photos).length));
       const hasPrice = propUnits.some(
         (u) =>
           world.unit_stay_terms.some((t) => t.unit_id === u.id) ||
@@ -1029,7 +1041,9 @@ export function createOwnerHandlers(ctx: OwnerHandlerContext): P4OwnerHandlers {
 
       const page = world.property_pages.find((pg) => pg.property_id === property.id) ?? null;
       const photos = world.listing_photos
-        .filter((ph) => ph.property_id === property.id && ph.unit_id === null)
+        .filter(
+          (ph) => ph.property_id === property.id && ph.unit_id === null && ph.room_id === null,
+        )
         .sort((a, b) => a.sort_order - b.sort_order)
         .map((ph) => toOwnerPhotoView(ph, world, mediaConfig));
       const houseRules = world.house_rules
@@ -1304,9 +1318,8 @@ export function createOwnerHandlers(ctx: OwnerHandlerContext): P4OwnerHandlers {
         .sort((a, b) => a.sort_order - b.sort_order);
 
       const items: OwnerUnitListItemView[] = units.map((unit) => {
-        const photos = world.listing_photos
-          .filter((p) => p.unit_id === unit.id)
-          .sort((a, b) => a.sort_order - b.sort_order);
+        // A bed's own photos, then its room's (R-5b, D108).
+        const photos = unitPhotosFor(unit, world.listing_photos);
         const firstPhoto = photos[0];
         return {
           unit,
@@ -1592,6 +1605,21 @@ export function createOwnerHandlers(ctx: OwnerHandlerContext): P4OwnerHandlers {
                 r.id === roomId && r.account_id === acctCheck.data && r.property_id === property.id,
             );
             if (!room) return err(appError('not_found'));
+            // One room, one way to rent it, so one room price fits every bed (R-5b, D108).
+            const existingRoomId = room.id;
+            const roomMode = world.units.find((u) => u.room_id === existingRoomId)?.mode;
+            if (roomMode !== undefined && roomMode !== input.mode) {
+              return err(
+                reasonError('not_allowed', 'invalid_input', {
+                  fields: {
+                    mode:
+                      roomMode === 'long_term'
+                        ? 'Beds in this room are rented by the month.'
+                        : 'Beds in this room are rented by the night.',
+                  },
+                }),
+              );
+            }
           } else {
             const wanted = input.room.name.trim().toLowerCase();
             // Imitates the unique (property_id, lower(name)) index on rooms.
@@ -1628,13 +1656,18 @@ export function createOwnerHandlers(ctx: OwnerHandlerContext): P4OwnerHandlers {
               guests: input.room.guests,
               bathroom: input.room.bathroom,
               description: input.description,
+              // The price typed for the beds becomes the room price every bed uses (R-5b).
+              bed_price_centavos:
+                input.mode === 'long_term' ? input.monthlyRentCentavos : input.baseNightlyCentavos,
+              whole_room_price_centavos: null,
               created_at: nowIso,
               updated_at: nowIso,
             };
             world.rooms.push(room);
           }
           const roomName = room?.name ?? '';
-          // New beds in an existing room get the room's photos and amenities (R-1b).
+          // New beds in an existing room get the room's amenities (R-1b). Photos stay on the room,
+          // so new beds show them without copies (R-5b, D108).
           const sourceBed = world.units.find((u) => u.room_id === roomId);
           const roomAmenityIds =
             input.amenityIds.length > 0 || !sourceBed
@@ -1642,9 +1675,6 @@ export function createOwnerHandlers(ctx: OwnerHandlerContext): P4OwnerHandlers {
               : world.unit_amenities
                   .filter((a) => a.unit_id === sourceBed.id)
                   .map((a) => a.amenity_id);
-          const roomPhotos = sourceBed
-            ? world.listing_photos.filter((p) => p.unit_id === sourceBed.id)
-            : [];
           const today = manilaToday(clock);
           const baseOrder = world.units.filter((u) => u.property_id === property.id).length;
           const created: UnitsRow[] = [];
@@ -1695,16 +1725,6 @@ export function createOwnerHandlers(ctx: OwnerHandlerContext): P4OwnerHandlers {
                 created_at: nowIso,
               });
             }
-            for (const photo of roomPhotos) {
-              world.listing_photos.push({
-                ...photo,
-                id: ids.next('0007'),
-                unit_id: unitId,
-                created_at: nowIso,
-                updated_at: nowIso,
-              });
-            }
-
             if (input.mode === 'long_term' && input.monthlyRentCentavos !== null) {
               world.unit_lease_terms.push({
                 unit_id: unitId,
@@ -1775,10 +1795,11 @@ export function createOwnerHandlers(ctx: OwnerHandlerContext): P4OwnerHandlers {
           }
 
           if (input.status === 'listed') {
-            // Imitates DB readiness check (D49): at least 3 photos and a base price to list a unit.
+            // Imitates DB readiness check (D49, R-5b D108): 1 photo (a bed's own or its room's)
+            // and a price to list a unit. More photos are encouraged, not required.
             const missing: ('photos' | 'price')[] = [];
-            const photoCount = world.listing_photos.filter((p) => p.unit_id === unit.id).length;
-            if (photoCount < 3) {
+            const photoCount = unitPhotosFor(unit, world.listing_photos).length;
+            if (!hasListingPhotos(photoCount)) {
               missing.push('photos');
             }
             const hasPrice =
@@ -1973,6 +1994,74 @@ export function createOwnerHandlers(ctx: OwnerHandlerContext): P4OwnerHandlers {
       );
     },
 
+    async setRoomPricing(input, session) {
+      const guard = await beforeCall('setRoomPricing', session);
+      if (!guard.ok) return guard;
+      const acctCheck = requireOwnerAccountMatch(session, input.accountId);
+      if (!acctCheck.ok) return acctCheck;
+
+      return runIdempotent(
+        'setRoomPricing',
+        input.idempotencyKey,
+        acctCheck.data,
+        input,
+        operations.setRoomPricing.output,
+        async () => {
+          const roomIdx = world.rooms.findIndex(
+            (r) => r.id === input.roomId && r.account_id === acctCheck.data,
+          );
+          const existing = world.rooms[roomIdx];
+          if (!existing) return err(appError('not_found'));
+          const nowIso = nowIsoFromClock(clock);
+
+          // Beds that used the old room price move to the new one; beds priced differently keep theirs.
+          const bedUnits = world.units.filter((u) => u.room_id === existing.id);
+          const bedPrice = (unit: UnitsRow): number | null =>
+            unit.mode === 'long_term'
+              ? (world.unit_lease_terms.find((t) => t.unit_id === unit.id)?.monthly_rent_centavos ??
+                null)
+              : (world.unit_stay_terms.find((t) => t.unit_id === unit.id)?.base_nightly_centavos ??
+                null);
+          const following = bedsFollowingRoomPrice(
+            bedUnits.map((unit) => ({ unit, price: bedPrice(unit) })),
+            existing.bed_price_centavos,
+          );
+          for (const { unit } of following) {
+            if (unit.mode === 'long_term') {
+              const idx = world.unit_lease_terms.findIndex((t) => t.unit_id === unit.id);
+              const terms = world.unit_lease_terms[idx];
+              if (terms) {
+                world.unit_lease_terms[idx] = {
+                  ...terms,
+                  monthly_rent_centavos: input.bedPriceCentavos,
+                  updated_at: nowIso,
+                };
+              }
+            } else {
+              const idx = world.unit_stay_terms.findIndex((t) => t.unit_id === unit.id);
+              const terms = world.unit_stay_terms[idx];
+              if (terms) {
+                world.unit_stay_terms[idx] = {
+                  ...terms,
+                  base_nightly_centavos: input.bedPriceCentavos,
+                  updated_at: nowIso,
+                };
+              }
+            }
+          }
+
+          const room: RoomsRow = {
+            ...existing,
+            bed_price_centavos: input.bedPriceCentavos,
+            whole_room_price_centavos: input.wholeRoomPriceCentavos,
+            updated_at: nowIso,
+          };
+          world.rooms[roomIdx] = room;
+          return ok({ room, beds: world.units.filter((u) => u.room_id === room.id) });
+        },
+      );
+    },
+
     async setRoomAmenities(input, session) {
       const guard = await beforeCall('setRoomAmenities', session);
       if (!guard.ok) return guard;
@@ -2055,6 +2144,7 @@ export function createOwnerHandlers(ctx: OwnerHandlerContext): P4OwnerHandlers {
           let roomDeleted = false;
           if (unit.room_id !== null && !world.units.some((u) => u.room_id === unit.room_id)) {
             removeWhere(world.rooms, (r) => r.id === unit.room_id);
+            removeWhere(world.listing_photos, (p) => p.room_id === unit.room_id);
             roomDeleted = true;
           }
           return ok({ unitId: unit.id, roomDeleted });
@@ -2570,15 +2660,23 @@ export function createOwnerHandlers(ctx: OwnerHandlerContext): P4OwnerHandlers {
             );
             if (!unit) return err(appError('not_found'));
           }
+          // R-5b (D108): a room's photos are one set on the room, not a unit's.
+          const roomId = input.roomId ?? null;
+          if (roomId !== null) {
+            if (input.unitId !== null) return err(appError('not_allowed'));
+            const room = world.rooms.find((r) => r.id === roomId && r.property_id === property.id);
+            if (!room) return err(appError('not_found'));
+          }
 
-          // Imitates DB photo limit (D49): max 10 property photos, max 20 unit photos.
-          const maxAllowed = input.unitId === null ? MAX_PROPERTY_PHOTOS : MAX_UNIT_PHOTOS;
+          // Imitates DB photo limit (D49): max 10 property photos, max 20 unit or room photos.
+          const maxAllowed =
+            input.unitId === null && roomId === null ? MAX_PROPERTY_PHOTOS : MAX_UNIT_PHOTOS;
           if (input.photos.length > maxAllowed) {
             return err(
               reasonError('not_allowed', 'invalid_input', {
                 fields: {
                   photos:
-                    input.unitId === null
+                    input.unitId === null && roomId === null
                       ? 'You can keep up to 10 property photos.'
                       : 'You can keep up to 20 unit photos.',
                 },
@@ -2603,7 +2701,8 @@ export function createOwnerHandlers(ctx: OwnerHandlerContext): P4OwnerHandlers {
             if (
               existing &&
               existing.property_id === property.id &&
-              existing.unit_id === input.unitId
+              existing.unit_id === input.unitId &&
+              existing.room_id === roomId
             ) {
               world.listing_photos.splice(i, 1);
             }
@@ -2616,6 +2715,7 @@ export function createOwnerHandlers(ctx: OwnerHandlerContext): P4OwnerHandlers {
               account_id: acctCheck.data,
               property_id: property.id,
               unit_id: input.unitId,
+              room_id: roomId,
               file_id: item.fileId,
               alt_text: item.altText,
               sort_order: idx,
