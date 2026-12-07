@@ -816,39 +816,6 @@ test.describe('Brand logos (R-5a)', () => {
   });
 });
 
-test.describe('Brand logos (R-5a)', () => {
-  test('the same logos show on the guest page, in contact settings and in the payment picker (D107)', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${STOREFRONT_ORIGIN}/ulap-suites?clock=golden`, { waitUntil: 'networkidle' });
-    const location = page.locator('#location');
-    for (const brand of ['google_maps', 'messenger', 'facebook', 'instagram', 'viber', 'google']) {
-      await expect(location.locator(`[data-brand="${brand}"]`).first()).toBeAttached();
-    }
-
-    await page.goto(`${DASHBOARD_ORIGIN}/settings/property?clock=golden`, {
-      waitUntil: 'networkidle',
-    });
-    const whatsapp = page.getByLabel('WhatsApp number');
-    await whatsapp.fill('0917 123 4567');
-    await expect(page.locator('[data-brand="whatsapp"]')).toBeVisible();
-    await expect(page.getByLabel('Viber number')).toHaveValue('+639170000101');
-    await expect(page.locator('#prop-instagram')).toHaveValue(/instagram\.com/);
-
-    await page.goto(`${DASHBOARD_ORIGIN}/settings/payments?clock=golden`, {
-      waitUntil: 'networkidle',
-    });
-    await page.getByRole('button', { name: 'Add a way to pay' }).first().click();
-    const picker = page.getByRole('radiogroup', { name: 'Type' });
-    for (const brand of ['gcash', 'maya', 'bank', 'qr_ph']) {
-      await expect(picker.locator(`[data-brand="${brand}"]`)).toBeVisible();
-    }
-    await picker.getByText('Maya', { exact: true }).click();
-    await expect(page.getByLabel('Maya number')).toBeVisible();
-  });
-});
-
 test.describe('Rooms and photos (R-5b)', () => {
   test('a room sets one bed price and a whole-room price; guests see it; a bed shows the room photos (D108)', async ({
     page,
