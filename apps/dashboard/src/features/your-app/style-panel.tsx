@@ -20,14 +20,19 @@ import { SegmentedControl } from '@smartapp/ui/compositions/segmented-control';
 import { cssVars } from '@smartapp/ui/lib/css-vars';
 import { notify } from '@smartapp/ui/lib/notify';
 import { cn } from '@smartapp/ui/lib/utils';
+import { cropImage } from '@smartapp/data/compress-image';
+import type { CropperAreaData } from '@smartapp/ui/components/cropper';
+import { PhotoCropSheet } from '@smartapp/ui/compositions/photo-crop-sheet';
 import { useUploadPhotoMutation } from '@/data/photos/upload';
 
+import { LogoPlaces } from './logo-places';
 import { removeWhiteBackground, squareLogo } from './logo-tools';
 import { PaletteCheck } from './palette-check';
 import type { DraftUpdate } from './part-panel';
 import { useLogoColours } from './use-logo-colours';
 
 const TAGLINE_MAX = 80;
+const LOGO_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/webp'];
 
 const STYLE_NAMES: Readonly<Record<StyleId, string>> = {
   white: 'Clean white',
@@ -116,15 +121,21 @@ export function StylePanel({
   update,
   logoSrc,
   onLogo,
+  propertyName,
 }: {
   readonly draft: PropertyPageDraft;
   readonly update: DraftUpdate;
   /** The logo's picture, for reading its colours. */
   readonly logoSrc: string | null;
   readonly onLogo: (photo: PublicPagePhoto) => void;
+  readonly propertyName: string;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [cropTarget, setCropTarget] = useState<{
+    readonly file: File;
+    readonly src: string;
+  } | null>(null);
   const { mutateAsync: upload } = useUploadPhotoMutation();
   const logo = useLogoColours(logoSrc);
   const reading = logo.status === 'ready' ? logo.reading : null;
@@ -164,14 +175,46 @@ export function StylePanel({
     }
   };
 
-  const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
+  // A picked file opens the crop sheet first (P5 extras): "Use as is" trims and squares it for the
+  // owner; "Use this crop" keeps only the square they framed.
+  const onFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
+    if (!LOGO_TYPES.includes(file.type)) {
+      notify.error('Use a PNG, JPEG or WebP logo.');
+      return;
+    }
+    setCropTarget({ file, src: URL.createObjectURL(file) });
+  };
+
+  const closeCrop = () => {
+    if (cropTarget) URL.revokeObjectURL(cropTarget.src);
+    setCropTarget(null);
+  };
+
+  const useLogoAsIs = async () => {
+    if (!cropTarget) return;
+    const { file } = cropTarget;
+    closeCrop();
     try {
       await saveLogo(await squareLogo(file), file.name);
     } catch {
       notify.error('Use a PNG, JPEG or WebP logo.');
+    }
+  };
+
+  const useLogoCrop = async (area: CropperAreaData) => {
+    if (!cropTarget) return;
+    const { file } = cropTarget;
+    closeCrop();
+    try {
+      // Lossless, so thin lines and letters in a logo stay sharp.
+      const cropped = await cropImage(file, area, { lossless: true });
+      const name = `${file.name.replace(/\.[^.]+$/, '') || 'logo'}.png`;
+      await saveLogo(new File([cropped], name, { type: 'image/png' }), name);
+    } catch {
+      notify.error("Couldn't crop the logo. Try again.");
     }
   };
 
@@ -231,9 +274,25 @@ export function StylePanel({
             className="sr-only"
             tabIndex={-1}
             aria-label="Logo file"
-            onChange={(event) => void onFile(event)}
+            onChange={onFile}
           />
         </div>
+        <PhotoCropSheet
+          open={cropTarget !== null}
+          onOpenChange={(open) => {
+            if (!open) closeCrop();
+          }}
+          src={cropTarget?.src ?? null}
+          title="Fit your logo"
+          description="Frame your logo in the square. Drag to move; pinch or use the buttons to zoom."
+          aspectRatio={1}
+          shape={look.logoShape === 'circle' ? 'circle' : 'rectangle'}
+          primaryAction="use-as-is"
+          useAsIsLabel="Use as is"
+          confirmLabel="Use this crop"
+          onUseAsIs={useLogoAsIs}
+          onConfirm={useLogoCrop}
+        />
         <p className="text-sm text-muted-foreground">
           A square PNG works best, at least 256 px. We trim the empty edges for you.
         </p>
@@ -248,6 +307,15 @@ export function StylePanel({
             { value: 'circle', label: 'Circle' },
           ]}
         />
+        {logoSrc ? (
+          <LogoPlaces
+            logoSrc={logoSrc}
+            look={look}
+            name={propertyName}
+            homeScreenName={draft.install.homeScreenName}
+            splashColor={draft.install.splashColor}
+          />
+        ) : null}
       </section>
 
       <section className="flex flex-col gap-2">

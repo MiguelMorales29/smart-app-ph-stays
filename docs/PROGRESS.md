@@ -74,6 +74,7 @@ Plan: `docs/prompts/P5-guide.md` and `docs/research/phase-5-completion-plan.md`.
 - [x] P5-6b Your Smart App content parts (D103)
 - [x] P5-7 Tests (jsdom 29, component and journey tests) and wrap-up (D104)
   - Open, carried to Phase 6 (D104): the property page loads 238 KB of JavaScript on the preview build (227 KB before Phase 5) against the 170 KB target, so no storefront guard was added; Lighthouse mobile on Ulap Suites in the cloud sandbox: accessibility 100, best practices 100, performance 54 (target 90). Next step: measure the production build and take zod and the dev tools off guest pages.
+- [x] P5 extras (D106): crop a new logo, see the logo in its 4 places, upload a banner photo with a 16:9 crop
 - [x] R-5a Brand logos in dashboard inputs and on the guest page (D107)
 - [ ] Gate: Lex installs a property on his iPhone, and edits and publishes the page from the phone
 
@@ -107,6 +108,7 @@ Plan: `docs/prompts/UI-library-expansion.md` and `docs/component-catalog.md`.
 - [ ] 5 Public pages and the page editor (screens)
 - [ ] 6 Dates, price and holding a booking (screens)
 - [ ] 7 Conversation, payment proof and notices (screens)
+  - Task carried from A18 (Lex, 8 Dec): official GCash and Maya marks on Payments and the guest pay screen. Needs the logo files from Lex (official site or the GCash for Business / Maya Business merchant kit); drop them in `packages/ui/src/assets/brands/` and list them in `OFFICIAL_MARKS`. Banks keep the general bank icon.
 - [ ] 8 Daily work and members (screens)
 - [ ] 9 Plans, super admin and the owner landing page (screens)
 - [ ] Gate: the wave 1 click-through
