@@ -183,6 +183,8 @@ describe('listing table schemas', () => {
       guests: 'ladies',
       bathroom: 'shared',
       description: null,
+      bed_price_centavos: 480_000,
+      whole_room_price_centavos: null,
       created_at: ts,
       updated_at: ts,
     };
@@ -190,6 +192,7 @@ describe('listing table schemas', () => {
     expect(roomsRow.safeParse({ ...room, name: '  ' }).success).toBe(false);
     expect(roomsRow.safeParse({ ...room, name: 'a'.repeat(41) }).success).toBe(false);
     expect(roomsRow.safeParse({ ...room, guests: 'couples' }).success).toBe(false);
+    expect(roomsRow.safeParse({ ...room, whole_room_price_centavos: 0 }).success).toBe(false);
     expect(unitsRow.safeParse({ ...unit, max_guests: 0 }).success).toBe(false);
     expect(unitsRow.safeParse({ ...unit, bathrooms: 1.25 }).success).toBe(false);
     expect(unitsRow.safeParse({ ...unit, slug: 'a'.repeat(41) }).success).toBe(false);
@@ -251,6 +254,7 @@ describe('listing table schemas', () => {
       account_id: id2,
       property_id: id3,
       unit_id: id1,
+      room_id: null,
       file_id: id2,
       alt_text: 'Pool view at dusk',
       sort_order: 0,

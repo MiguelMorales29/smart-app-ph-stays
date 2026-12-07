@@ -161,6 +161,7 @@ export const publicRoomViewSchema = roomsRow.pick({
   guests: true,
   bathroom: true,
   description: true,
+  whole_room_price_centavos: true,
 });
 export type PublicRoomView = z.infer<typeof publicRoomViewSchema>;
 

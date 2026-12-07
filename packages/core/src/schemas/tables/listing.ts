@@ -139,6 +139,13 @@ export const roomsRow = z.object({
   guests: roomGuestsSchema,
   bathroom: roomBathroomSchema,
   description: z.string().max(2000).nullable(),
+  /**
+   * The room price every bed uses (R-5b, D108): per night for nightly beds, per month for monthly
+   * beds. A bed whose own price equals it follows it; a bed priced differently keeps its own price.
+   */
+  bed_price_centavos: positiveCentavosSchema.nullable(),
+  /** Set when guests may also book the whole room at once (a barkada price); null: by the bed only. */
+  whole_room_price_centavos: positiveCentavosSchema.nullable(),
   created_at: isoTimestampSchema,
   updated_at: isoTimestampSchema,
 });
@@ -231,7 +238,10 @@ export const listingPhotosRow = z.object({
   id: uuidSchema,
   account_id: uuidSchema,
   property_id: uuidSchema,
+  /** A unit's own photo. Null for property photos and room photos. */
   unit_id: uuidSchema.nullable(),
+  /** A shared room's photo, stored once and shown for every bed (R-5b, D108). */
+  room_id: uuidSchema.nullable(),
   file_id: uuidSchema,
   alt_text: z.string().min(1).max(160),
   sort_order: z.int().min(0),

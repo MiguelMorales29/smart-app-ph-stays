@@ -1209,6 +1209,27 @@ export const operations = {
     idempotent: true,
     featureIds: ['OW-08', 'OW-27'],
   },
+  setRoomPricing: {
+    name: 'setRoomPricing',
+    access: ['owner'],
+    input: z.object({
+      idempotencyKey: idempotencyKeySchema,
+      accountId: accountsRow.shape.id,
+      roomId: roomsRow.shape.id,
+      /** One price for every bed (per night or per month, as the beds are rented). */
+      bedPriceCentavos: positiveCentavosSchema,
+      /** A price for the whole room at once, or null to rent it by the bed only. */
+      wholeRoomPriceCentavos: positiveCentavosSchema.nullable(),
+    }),
+    /**
+     * R-5b (D108): beds that used the old room price move to the new one; beds priced differently
+     * keep their own price.
+     */
+    output: z.object({ room: roomsRow, beds: z.array(unitsRow) }),
+    errors: ['not_allowed', 'not_found'],
+    idempotent: true,
+    featureIds: ['OW-08', 'OW-27'],
+  },
   setRoomAmenities: {
     name: 'setRoomAmenities',
     access: ['owner'],
@@ -1445,6 +1466,8 @@ export const operations = {
       accountId: accountsRow.shape.id,
       propertyId: propertiesRow.shape.id,
       unitId: unitsRow.shape.id.nullable(),
+      /** A shared room's photos (R-5b, D108): stored once, shown for every bed. Leave unitId null. */
+      roomId: roomsRow.shape.id.nullable().optional(),
       photos: z
         .array(
           z.object({

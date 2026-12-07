@@ -315,7 +315,10 @@ export const ownerUnitDetailViewSchema = z.object({
   weekday_rates: z.array(weekdayRatesRow),
   rate_overrides: z.array(rateOverridesRow),
   fees: z.array(unitFeesRow),
+  /** The unit's own photos (for a bed: optional, its bunk or locker). */
   photos: z.array(ownerPhotoViewSchema),
+  /** For a bed: its room's photos, stored once on the room (R-5b, D108). Empty otherwise. */
+  room_photos: z.array(ownerPhotoViewSchema),
   amenity_ids: z.array(uuidSchema),
 });
 export type OwnerUnitDetailView = z.infer<typeof ownerUnitDetailViewSchema>;

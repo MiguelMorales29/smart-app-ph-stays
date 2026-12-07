@@ -188,6 +188,17 @@ export function UnitQuickLookSheet({ open, onOpenChange, slug, card }: UnitQuick
             {card.priceText}
           </p>
         ) : null}
+        {card.wholeRoomText ? (
+          <p
+            data-slot="whole-room-price"
+            className="rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-card-foreground tabular"
+          >
+            <span className="font-semibold">{card.wholeRoomText}</span>
+            <span className="block text-xs text-muted-foreground">
+              For a group of friends. Ask the host to book every bed at once.
+            </span>
+          </p>
+        ) : null}
 
         <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2.5 text-sm">

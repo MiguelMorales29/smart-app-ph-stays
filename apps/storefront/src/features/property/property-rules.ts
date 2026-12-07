@@ -105,6 +105,8 @@ export interface UnitDisplayCard {
   readonly photos: readonly UnitCardPhoto[];
   readonly photoCount: number;
   readonly priceText: string | null;
+  /** A shared room guests may also book whole (R-5b, D108): "Whole room ₱17,000 a month · 4 beds". */
+  readonly wholeRoomText: string | null;
   /** "+ ₱500 cleaning fee" under a nightly price (D74). */
   readonly feeNote: string | null;
   /** The units behind the card (one, or every bed of a room) for dates-first results (D97). */
@@ -444,6 +446,14 @@ export function computeStartingPrice(units: readonly PublicUnitCardView[]): Star
 }
 
 /** Formats one unit's card price line ("from ₱2,600 a night" or "₱4,800 a month"). */
+/** "Whole room ₱17,000 a month · 4 beds" when guests may book the whole room (R-5b, D108). */
+export function formatWholeRoomPrice(bed: PublicUnitCardView, bedCount: number): string | null {
+  const amount = bed.room?.whole_room_price_centavos ?? null;
+  if (amount === null) return null;
+  const per = bed.mode === 'short_stay' ? 'a night' : 'a month';
+  return `Whole room ${formatPeso(amount)} ${per} · ${formatBedCount(bedCount)}`;
+}
+
 export function formatUnitCardPrice(unit: PublicUnitCardView): string | null {
   if (unit.mode === 'short_stay') {
     const amount = unit.price_from ?? unit.stay_terms?.base_nightly_centavos ?? null;
@@ -747,6 +757,7 @@ export function buildUnitDisplayCards(
         photos,
         photoCount: photos.length,
         priceText: formatUnitCardPrice(unit),
+        wholeRoomText: null,
         feeNote: unit.mode === 'short_stay' ? requiredFeeNote(unit.required_fees) : null,
         unitIds: [unit.id],
         minNights: unit.stay_terms?.min_nights ?? null,
@@ -820,6 +831,7 @@ export function buildUnitDisplayCards(
       photos,
       photoCount: photos.length,
       priceText: lowestPriceTextForGroup(entry.units),
+      wholeRoomText: formatWholeRoomPrice(first, bedCount),
       feeNote: first.mode === 'short_stay' ? requiredFeeNote(first.required_fees) : null,
       unitIds: entry.units.map((bed) => bed.id),
       minNights: first.stay_terms?.min_nights ?? null,

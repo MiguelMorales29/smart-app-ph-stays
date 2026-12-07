@@ -4,6 +4,7 @@ import { BedSingleIcon, ChevronRightIcon, PlusIcon } from 'lucide-react';
 import {
   ROOM_BATHROOMS,
   ROOM_GUESTS,
+  formatPesos,
   readErrorDetails,
   roomFormSchema,
   type OwnerUnitDetailView,
@@ -21,6 +22,8 @@ import { EmptyState } from '@smartapp/ui/compositions/empty-state';
 import { ErrorState } from '@smartapp/ui/compositions/error-state';
 import { PhotoCropSheet } from '@smartapp/ui/compositions/photo-crop-sheet';
 import { PhotoManager } from '@smartapp/ui/compositions/photo-manager';
+import { MoneyInput } from '@smartapp/ui/compositions/money-input';
+import { RadioCards } from '@smartapp/ui/compositions/radio-cards';
 import { LeaveGuardDialog, SaveBar } from '@smartapp/ui/compositions/save-bar';
 import { SegmentedControl } from '@smartapp/ui/compositions/segmented-control';
 import { notify } from '@smartapp/ui/lib/notify';
@@ -32,7 +35,11 @@ import { useOwnerPropertyQuery } from '@/data/property/reads';
 import { extractAppError } from '@/data/shared';
 import { bedPartOfName } from '@/data/units/bulk';
 import { useAmenitiesQuery, useOwnerUnitQuery, useOwnerUnitsQuery } from '@/data/units/reads';
-import { useSaveRoomMutation, useSetRoomAmenitiesMutation } from '@/data/units/writes';
+import {
+  useSaveRoomMutation,
+  useSetRoomAmenitiesMutation,
+  useSetRoomPricingMutation,
+} from '@/data/units/writes';
 import { sameDraft } from './unit-pricing';
 import {
   ROOM_BATHROOM_LABEL,
@@ -54,6 +61,34 @@ const sameForm = (a: RoomForm, b: RoomForm) =>
   a.guests === b.guests &&
   a.bathroom === b.bathroom &&
   a.description === b.description;
+
+/** "How guests book this room" (R-5b, D108). "Whole room only" is never saved: it is a private room. */
+type RoomPricingDraft = {
+  readonly booking: 'by_bed' | 'by_bed_or_room' | 'whole_room';
+  readonly bedPrice: number | null;
+  readonly wholeRoomPrice: number | null;
+};
+
+const bedPriceOf = (bed: OwnerUnitListItemView): number | null =>
+  bed.unit.mode === 'long_term'
+    ? (bed.lease_terms?.monthly_rent_centavos ?? null)
+    : (bed.stay_terms?.base_nightly_centavos ?? null);
+
+function pricingFrom(room: RoomsRow, beds: readonly OwnerUnitListItemView[]): RoomPricingDraft {
+  // Rooms made before room prices use their beds' price when every bed has the same one.
+  const prices = new Set(beds.map(bedPriceOf));
+  const shared = prices.size === 1 ? [...prices][0] : null;
+  return {
+    booking: room.whole_room_price_centavos === null ? 'by_bed' : 'by_bed_or_room',
+    bedPrice: room.bed_price_centavos ?? shared ?? null,
+    wholeRoomPrice: room.whole_room_price_centavos,
+  };
+}
+
+const samePricing = (a: RoomPricingDraft, b: RoomPricingDraft) =>
+  a.booking === b.booking &&
+  a.bedPrice === b.bedPrice &&
+  (a.booking !== 'by_bed_or_room' || a.wholeRoomPrice === b.wholeRoomPrice);
 
 /**
  * /units/rooms/$roomId (R-1b, D92): a shared room is edited once, for every bed in it: its name,
@@ -113,26 +148,35 @@ function RoomEditor({
 }: {
   readonly room: RoomsRow;
   readonly beds: readonly OwnerUnitListItemView[];
-  /** The first bed's detail: its photos and amenities are the room's. */
+  /** The first bed's detail: its room photos and amenities are the room's. */
   readonly shared: OwnerUnitDetailView;
 }) {
   const saveRoom = useSaveRoomMutation();
   const savePhotos = useSetUnitPhotosMutation();
   const saveAmenities = useSetRoomAmenitiesMutation();
+  const savePricing = useSetRoomPricingMutation();
   const amenities = useAmenitiesQuery();
   const propertyAmenityIds = useOwnerPropertyQuery().data?.amenity_ids ?? [];
   const [savedRoom, setSavedRoom] = useState(room);
   const [form, setForm] = useState<RoomForm>(() => formFrom(room));
   const [savedAmenities, setSavedAmenities] = useState<readonly string[]>(shared.amenity_ids);
   const [amenityIds, setAmenityIds] = useState<string[]>(() => [...shared.amenity_ids]);
-  const [errors, setErrors] = useState<Partial<Record<keyof RoomForm | 'form', string>>>({});
+  const [errors, setErrors] = useState<
+    Partial<Record<keyof RoomForm | 'form' | 'bedPrice' | 'wholeRoomPrice', string>>
+  >({});
   const [state, setState] = useSaveState();
   const { offline, message } = useOfflineSave();
-  const photos = usePhotoPipeline({ saved: shared.photos, altPrefix: room.name });
+  const photos = usePhotoPipeline({ saved: shared.room_photos, altPrefix: room.name });
+  const isLong = beds[0]?.unit.mode === 'long_term';
+  const per = isLong ? 'a month' : 'a night';
+  const [pricing, setPricing] = useState<RoomPricingDraft>(() => pricingFrom(room, beds));
 
   const detailsDirty = !sameForm(form, formFrom(savedRoom));
   const amenitiesDirty = !sameDraft([...amenityIds].sort(), [...savedAmenities].sort());
-  const dirty = detailsDirty || amenitiesDirty || photos.dirty;
+  // "Whole room only" only points to a private room, so it has nothing to save.
+  const pricingDirty =
+    pricing.booking !== 'whole_room' && !samePricing(pricing, pricingFrom(savedRoom, beds));
+  const dirty = detailsDirty || amenitiesDirty || photos.dirty || pricingDirty;
   const blocker = useBlocker({
     shouldBlockFn: () => dirty,
     enableBeforeUnload: false,
@@ -166,6 +210,18 @@ function RoomEditor({
       setErrors({ form: 'Wait for the photos to finish uploading, then save.' });
       return;
     }
+    if (pricingDirty) {
+      if (pricing.bedPrice === null) {
+        setErrors({ bedPrice: `Enter the price for each bed, ${per}.` });
+        document.getElementById('room-bed-price')?.focus();
+        return;
+      }
+      if (pricing.booking === 'by_bed_or_room' && pricing.wholeRoomPrice === null) {
+        setErrors({ wholeRoomPrice: `Enter the price for the whole room, ${per}.` });
+        document.getElementById('room-whole-price')?.focus();
+        return;
+      }
+    }
     setState('busy');
     const done: string[] = [];
     try {
@@ -183,9 +239,10 @@ function RoomEditor({
         done.push('details');
       }
       if (photos.dirty) {
+        // Stored once on the room; every bed shows them (R-5b, D108).
         await savePhotos.mutateAsync({
           propertyId: savedRoom.property_id,
-          units: beds.map((bed) => ({ unitId: bed.unit.id, name: bed.unit.name })),
+          units: [{ unitId: null, roomId: savedRoom.id, name: savedRoom.name }],
           photos: photos.photosToSave,
         });
         photos.markSaved();
@@ -195,6 +252,17 @@ function RoomEditor({
         const saved = await saveAmenities.mutateAsync({ roomId: savedRoom.id, amenityIds });
         setSavedAmenities(saved);
         done.push('amenities');
+      }
+      if (pricingDirty && pricing.bedPrice !== null) {
+        const result = await savePricing.mutateAsync({
+          roomId: savedRoom.id,
+          bedPriceCentavos: pricing.bedPrice,
+          wholeRoomPriceCentavos:
+            pricing.booking === 'by_bed_or_room' ? pricing.wholeRoomPrice : null,
+        });
+        setSavedRoom(result.room);
+        setPricing(pricingFrom(result.room, beds));
+        done.push('prices');
       }
       setState('done');
     } catch (caught) {
@@ -297,7 +365,7 @@ function RoomEditor({
             Photos
           </h2>
           <p className="text-sm text-muted-foreground">
-            Every bed shows these. Add at least 3 to list a bed.
+            Stored once and shown for every bed. A bed can add its own photos too.
           </p>
         </div>
         <PhotoManager
@@ -343,6 +411,109 @@ function RoomEditor({
         )}
       </section>
 
+      <section
+        id="room-booking"
+        aria-labelledby="room-booking-title"
+        className="flex scroll-mt-20 flex-col gap-4"
+      >
+        <div>
+          <h2 id="room-booking-title" className="text-lg font-semibold">
+            How guests book this room
+          </h2>
+          <p className="text-sm text-muted-foreground">Pick one. You can change it any time.</p>
+        </div>
+        <RadioCards
+          aria-labelledby="room-booking-title"
+          columns={1}
+          value={pricing.booking}
+          onValueChange={(booking) => {
+            setPricing((current) => ({ ...current, booking }));
+            setErrors({});
+          }}
+          options={[
+            {
+              value: 'by_bed',
+              label: 'By the bed',
+              description: 'Each guest books one bed. One price for every bed.',
+            },
+            {
+              value: 'by_bed_or_room',
+              label: 'By the bed or the whole room',
+              description: 'A group of friends can also book every bed at once, at a room price.',
+            },
+            {
+              value: 'whole_room',
+              label: 'Whole room only',
+              description: 'Guests always book the whole room.',
+            },
+          ]}
+        />
+        {pricing.booking === 'whole_room' ? (
+          <Alert data-slot="room-whole-only-note">
+            <AlertDescription className="flex flex-col items-start gap-2">
+              <span>
+                A room that is only ever booked whole is a private room with {beds.length}{' '}
+                {beds.length === 1 ? 'bed' : 'beds'}. Add it as a private room instead, then archive
+                these beds.
+              </span>
+              <Button
+                variant="outline"
+                className="min-h-11 sm:min-h-9"
+                nativeButton={false}
+                render={<Link to="/units" search={{ add: 'unit' }} />}
+              >
+                <PlusIcon aria-hidden="true" />
+                Add a private room
+              </Button>
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <div className="flex flex-col gap-4">
+            <Field data-invalid={errors.bedPrice ? true : undefined}>
+              <FieldLabel htmlFor="room-bed-price">Price for each bed</FieldLabel>
+              <MoneyInput
+                id="room-bed-price"
+                value={pricing.bedPrice}
+                per={per}
+                invalid={errors.bedPrice !== undefined}
+                onValueChange={(bedPrice) => {
+                  setPricing((current) => ({ ...current, bedPrice }));
+                  setErrors({});
+                }}
+              />
+              <FieldDescription>
+                Every bed uses it. To price one bed differently (a lower bunk, by the window), open
+                that bed.
+              </FieldDescription>
+              <FieldError>{errors.bedPrice}</FieldError>
+            </Field>
+            {pricing.booking === 'by_bed_or_room' ? (
+              <Field data-invalid={errors.wholeRoomPrice ? true : undefined}>
+                <FieldLabel htmlFor="room-whole-price">Price for the whole room</FieldLabel>
+                <MoneyInput
+                  id="room-whole-price"
+                  value={pricing.wholeRoomPrice}
+                  per={per}
+                  invalid={errors.wholeRoomPrice !== undefined}
+                  onValueChange={(wholeRoomPrice) => {
+                    setPricing((current) => ({ ...current, wholeRoomPrice }));
+                    setErrors({});
+                  }}
+                />
+                <FieldDescription>
+                  {pricing.bedPrice !== null
+                    ? `${beds.length} beds at the bed price come to ${formatPesos(pricing.bedPrice * beds.length)} ${per}. `
+                    : ''}
+                  Booking the whole room blocks every bed for those dates, and one bed booked blocks
+                  the whole room.
+                </FieldDescription>
+                <FieldError>{errors.wholeRoomPrice}</FieldError>
+              </Field>
+            ) : null}
+          </div>
+        )}
+      </section>
+
       <section aria-labelledby="room-beds-title" className="flex flex-col gap-3">
         <div className="flex items-end justify-between gap-3">
           <div>
@@ -350,7 +521,8 @@ function RoomEditor({
               Beds
             </h2>
             <p className="text-sm text-muted-foreground">
-              Each bed has its own price, rules and status.
+              Each bed has its own rules and status, and uses the room price unless you give it its
+              own.
             </p>
           </div>
           <Button
@@ -366,6 +538,10 @@ function RoomEditor({
         <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
           {beds.map((bed) => {
             const price = unitPriceText(bed);
+            const own =
+              savedRoom.bed_price_centavos !== null &&
+              bedPriceOf(bed) !== null &&
+              bedPriceOf(bed) !== savedRoom.bed_price_centavos;
             return (
               <li key={bed.unit.id}>
                 <Link
@@ -383,6 +559,7 @@ function RoomEditor({
                     </span>
                     <span className="block text-sm text-muted-foreground tabular">
                       {price ?? 'No price yet'}
+                      {own ? ' · Own price' : ''}
                     </span>
                   </span>
                   <UnitStatusBadge status={bed.unit.status} />
@@ -403,7 +580,8 @@ function RoomEditor({
         onDiscard={() => {
           setForm(formFrom(savedRoom));
           setAmenityIds([...savedAmenities]);
-          photos.reset(shared.photos);
+          photos.reset(shared.room_photos);
+          setPricing(pricingFrom(savedRoom, beds));
           setErrors({});
           notify.info('Changes discarded');
         }}

@@ -258,7 +258,7 @@ function LayoutDemo() {
           Name, type and guests.
         </TabsContent>
         <TabsContent value="photos" className="pt-2 text-sm text-muted-foreground">
-          At least 3 photos.
+          A photo to list it, more to stand out.
         </TabsContent>
       </Tabs>
       <Card>

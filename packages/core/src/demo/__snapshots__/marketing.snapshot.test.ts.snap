@@ -400,7 +400,7 @@ exports[`marketing pack snapshot at golden clock > matches snapshot for summary 
       "house_rules": 10,
       "idempotency_keys": 0,
       "job_runs": 2,
-      "listing_photos": 137,
+      "listing_photos": 89,
       "messages": 79,
       "meta_attribution": 0,
       "meta_capi_deliveries": 0,

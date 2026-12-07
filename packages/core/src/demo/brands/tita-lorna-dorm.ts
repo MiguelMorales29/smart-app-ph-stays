@@ -43,9 +43,11 @@ export function buildTitaLornaDormBrand(today: CalendarDate): BrandBundle {
     logoFileId: ids.logoFile,
     subscriptionProofFileId: ids.subscriptionProofFile,
     subscriptionPaymentId: ids.subscriptionPayment,
-    unitPrefixMap: {
-      'room-2a-ladies': room2aIds,
-      'room-3b-gents': room3bIds,
+    unitPrefixMap: {},
+    // R-5b (D108): room photos are stored once on the room, not copied into every bed.
+    roomPrefixMap: {
+      'room-2a-ladies': ids.rooms.room2a,
+      'room-3b-gents': ids.rooms.room3b,
     },
     createdAt,
   });
@@ -134,6 +136,9 @@ export function buildTitaLornaDormBrand(today: CalendarDate): BrandBundle {
       bathroom: 'shared',
       description:
         'Air-conditioned 4-bed ladies room on the 2nd floor. Each bed has a privacy curtain, reading lamp, charging outlet, numbered locker and study desk. Two shared bathrooms on the floor.',
+      bed_price_centavos: centavos(480000),
+      // R-5b demo: a barkada of 4 can take the whole room for ₱17,000 a month.
+      whole_room_price_centavos: centavos(1700000),
       created_at: createdAt,
       updated_at: createdAt,
     },
@@ -146,6 +151,8 @@ export function buildTitaLornaDormBrand(today: CalendarDate): BrandBundle {
       bathroom: 'shared',
       description:
         'Air-conditioned 6-bed gents room on the 3rd floor. Each bed has a reading light, clip-on fan, charging outlet and locker, with a row of study desks. Two shared bathrooms on the floor.',
+      bed_price_centavos: centavos(420000),
+      whole_room_price_centavos: null,
       created_at: createdAt,
       updated_at: createdAt,
     },

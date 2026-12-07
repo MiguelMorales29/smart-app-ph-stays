@@ -744,7 +744,7 @@ export function runOwnerP4ContractTests(makeSource: MakeContractSource): void {
       const replayedPrices = assertOk(await source.saveUnitPrices(pricesInput, ULAP_OWNER_SESSION));
       expect(replayedPrices.stayTerms.unit_id).toBe(savedPrices.stayTerms.unit_id);
 
-      // Still missing photos (< 3)
+      // Still missing photos (none yet)
       const notReadyPhotos = assertErr(
         await source.setUnitStatus(
           {
@@ -760,9 +760,9 @@ export function runOwnerP4ContractTests(makeSource: MakeContractSource): void {
       expect(notReadyPhotos.code).toBe('invalid_move');
       expect(readErrorDetails(notReadyPhotos).missing).toEqual(['photos']);
 
-      // Upload + confirm 3 photos and attach to unit
+      // R-5b (D108): one photo is enough to list; more are encouraged, not required.
       const photoFileIds: string[] = [];
-      for (let i = 1; i <= 3; i += 1) {
+      for (let i = 1; i <= 1; i += 1) {
         const req = assertOk(
           await source.requestUpload(
             {
@@ -810,7 +810,7 @@ export function runOwnerP4ContractTests(makeSource: MakeContractSource): void {
           ULAP_OWNER_SESSION,
         ),
       );
-      expect(savedPhotos).toHaveLength(3);
+      expect(savedPhotos).toHaveLength(1);
 
       // Now listing succeeds!
       await advanceMinutes(1);
@@ -1249,6 +1249,75 @@ export function runOwnerP4ContractTests(makeSource: MakeContractSource): void {
       expect(last.roomDeleted).toBe(true);
       const after = await list();
       expect(after.some((item) => item.unit.id === secondNew.id)).toBe(false);
+    });
+
+    it('24e. room photos stored once and room pricing with a whole-room price (R-5b, D108)', async () => {
+      const { source } = await makeSource();
+      const nextKey = createKeyMaker('r5b-rooms');
+      const account = DEMO_IDS.titaLornaDorm.account;
+      const room2a = DEMO_IDS.titaLornaDorm.rooms.room2a;
+      const list = async () =>
+        assertOk(
+          await source.listOwnerUnits(
+            { accountId: account, propertyId: null, includeArchived: false },
+            TITA_OWNER_SESSION,
+          ),
+        );
+      const beds = (await list()).filter((item) => item.unit.room_id === room2a);
+      const [bed1, bed2] = beds;
+      if (!bed1 || !bed2) throw new Error('Expected beds in Room 2A');
+
+      // Every bed shows the room's photos, stored once on the room.
+      const detail = assertOk(
+        await source.getOwnerUnit({ accountId: account, unitId: bed1.unit.id }, TITA_OWNER_SESSION),
+      );
+      expect(detail.photos).toHaveLength(0);
+      expect(detail.room_photos.length).toBeGreaterThan(0);
+      expect(bed2.photo_count).toBe(detail.room_photos.length);
+
+      // A bed may add one photo of its own; it shows first, then the room's.
+      const ownFile = detail.room_photos[0]?.file_id;
+      if (!ownFile) throw new Error('Expected a room photo');
+      assertOk(
+        await source.saveListingPhotos(
+          {
+            idempotencyKey: nextKey(),
+            accountId: account,
+            propertyId: bed1.unit.property_id,
+            unitId: bed1.unit.id,
+            photos: [{ fileId: ownFile, altText: 'Bed 1, lower bunk' }],
+          },
+          TITA_OWNER_SESSION,
+        ),
+      );
+      const after = (await list()).find((item) => item.unit.id === bed1.unit.id);
+      expect(after?.photo_count).toBe(detail.room_photos.length + 1);
+      expect(after?.cover_photo?.alt_text).toBe('Bed 1, lower bunk');
+
+      // Changing the room price moves the beds that used it; a bed priced differently keeps its own.
+      const priced = assertOk(
+        await source.setRoomPricing(
+          {
+            idempotencyKey: nextKey(),
+            accountId: account,
+            roomId: room2a,
+            bedPriceCentavos: 500_000,
+            wholeRoomPriceCentavos: 1_800_000,
+          },
+          TITA_OWNER_SESSION,
+        ),
+      );
+      expect(priced.room.bed_price_centavos).toBe(500_000);
+      expect(priced.room.whole_room_price_centavos).toBe(1_800_000);
+      const rents = (await list())
+        .filter((item) => item.unit.room_id === room2a)
+        .map((item) => item.lease_terms?.monthly_rent_centavos);
+      expect(new Set(rents)).toEqual(new Set([500_000]));
+
+      // Guests see the whole-room price on the room.
+      const page = assertOk(await source.getProperty({ slug: 'tita-lorna-dorm' }, GUEST_SESSION));
+      const card = page.units.find((unit) => unit.room?.id === room2a);
+      expect(card?.room?.whole_room_price_centavos).toBe(1_800_000);
     });
 
     it('24d. owner amenities, "At the property" amenities on every public unit, removeAmenity (R-3)', async () => {

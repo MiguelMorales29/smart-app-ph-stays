@@ -120,7 +120,12 @@ export function useSetUnitPhotosMutation() {
   return useMutation({
     mutationFn: async (input: {
       readonly propertyId: string;
-      readonly units: readonly { readonly unitId: string | null; readonly name: string }[];
+      /** Each target: a unit, the property (unitId null), or a shared room (roomId, R-5b). */
+      readonly units: readonly {
+        readonly unitId: string | null;
+        readonly roomId?: string | undefined;
+        readonly name: string;
+      }[];
       readonly photos: readonly { readonly fileId: string; readonly altText: string | null }[];
     }) => {
       const { source, session, accountId } = requireOwnerClient(active);
@@ -132,6 +137,7 @@ export function useSetUnitPhotosMutation() {
             accountId,
             propertyId: input.propertyId,
             unitId: unit.unitId,
+            roomId: unit.roomId ?? null,
             photos: input.photos.map((photo, index) => ({
               fileId: photo.fileId,
               altText: (photo.altText?.trim() || `${unit.name}, photo ${index + 1}`).slice(0, 160),
